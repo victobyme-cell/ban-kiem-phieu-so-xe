@@ -1,0 +1,6 @@
+{
+  "name": "Bàn kiểm phiếu sổ xe",
+  "description": "Công cụ kiểm tra phiếu sửa chữa, bảo dưỡng xe trước khi nhập vào sổ theo dõi đội xe. Chạy hoàn toàn cục bộ trên trình duyệt.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

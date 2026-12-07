@@ -1,0 +1,3708 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bàn kiểm phiếu sổ xe</title>
+    <meta
+      name="description"
+      content="Công cụ kiểm tra phiếu sửa chữa, bảo dưỡng xe trước khi nhập vào sổ theo dõi đội xe. Chạy hoàn toàn cục bộ trên trình duyệt."
+    />
+    <meta property="og:title" content="Bàn kiểm phiếu sổ xe" />
+    <meta
+      property="og:description"
+      content="Kiểm tra nhanh mã phiếu, ngày, biển số, số km, cộng dòng và tổng tiền trước khi ghi sổ xe."
+    />
+    <meta property="og:type" content="website" />
+    <style>
+      :root {
+        --bg: #f4f6f9;
+        --surface: #ffffff;
+        --surface-subtle: #f8fafc;
+        --border: #d8dee6;
+        --border-strong: #bfc8d4;
+        --ink: #0f172a;
+        --ink-secondary: #475569;
+        --ink-muted: #64748b;
+        --accent: #1d4ed8;
+        --accent-hover: #1e40af;
+        --accent-soft: #eff6ff;
+        --pass: #15803d;
+        --pass-bg: #ecfdf3;
+        --pass-border: #86efac;
+        --fail: #b91c1c;
+        --fail-bg: #fef2f2;
+        --fail-border: #fca5a5;
+        --warn: #b45309;
+        --warn-bg: #fffbeb;
+        --warn-border: #fcd34d;
+        --radius-sm: 6px;
+        --radius-md: 10px;
+        --radius-lg: 14px;
+        --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+        --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font-sans);
+        font-size: 15px;
+        line-height: 1.5;
+        color: var(--ink);
+        background: var(--bg);
+        min-height: 100vh;
+      }
+
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .mono,
+      .num {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      /* Top bar: strict 3-zone contract */
+      .topbar {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .topbar-inner {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 32px;
+      }
+
+      .brand {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        white-space: nowrap;
+        flex-shrink: 0;
+        text-decoration: none;
+      }
+
+      .topnav {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        overflow-x: auto;
+      }
+
+      .nav-tab {
+        appearance: none;
+        background: transparent;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        padding: 8px 2px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--ink-secondary);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .nav-tab:hover {
+        color: var(--ink);
+      }
+
+      .nav-tab[aria-selected="true"] {
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+      }
+
+      .topbar-action {
+        flex-shrink: 0;
+      }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 8px 16px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--ink);
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+      }
+
+      .btn:hover:not(:disabled) {
+        background: var(--surface-subtle);
+        border-color: #94a3b8;
+      }
+
+      .btn:active:not(:disabled) {
+        transform: translateY(1px);
+      }
+
+      .btn:disabled {
+        opacity: 0.48;
+        cursor: not-allowed;
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
+      }
+
+      .btn-pass {
+        background: var(--pass);
+        border-color: var(--pass);
+        color: #ffffff;
+      }
+
+      .btn-pass:hover:not(:disabled) {
+        background: #166534;
+        border-color: #166534;
+      }
+
+      .btn-danger-ghost {
+        background: transparent;
+        border-color: transparent;
+        color: var(--fail);
+        min-height: 36px;
+        padding: 6px 10px;
+      }
+
+      .btn-danger-ghost:hover:not(:disabled) {
+        background: var(--fail-bg);
+        border-color: var(--fail-border);
+      }
+
+      .btn-sm {
+        min-height: 36px;
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+
+      /* Main layout */
+      .container {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 24px 24px 48px;
+      }
+
+      .view-panel[hidden] {
+        display: none;
+      }
+
+      /* Sample bar */
+      .sample-strip {
+        margin-bottom: 20px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 18px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+      }
+
+      .sample-strip-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink-secondary);
+        white-space: nowrap;
+      }
+
+      .sample-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .sample-btn {
+        min-height: 36px;
+        padding: 6px 12px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border);
+        background: var(--surface-subtle);
+        color: var(--ink);
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+      }
+
+      .sample-btn:hover {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+
+      .sample-btn[aria-pressed="true"] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+      }
+
+      /* Two-column workbench */
+      .workbench {
+        display: grid;
+        grid-template-columns: minmax(0, 1.38fr) minmax(350px, 0.88fr);
+        gap: 24px;
+        align-items: start;
+      }
+
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 22px 24px;
+      }
+
+      .panel + .panel {
+        margin-top: 20px;
+      }
+
+      .section-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 14px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .section-title {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: var(--ink);
+      }
+
+      .meta-line {
+        font-size: 13px;
+        color: var(--ink-muted);
+      }
+
+      /* Form grid */
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .field.span-2 {
+        grid-column: span 2;
+      }
+
+      .field.span-3 {
+        grid-column: span 3;
+      }
+
+      .field label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink-secondary);
+      }
+
+      .input,
+      .select,
+      .textarea {
+        width: 100%;
+        min-height: 42px;
+        padding: 9px 12px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        color: var(--ink);
+        font-size: 14px;
+      }
+
+      .input:hover,
+      .select:hover,
+      .textarea:hover {
+        border-color: #94a3b8;
+      }
+
+      .input.is-invalid,
+      .select.is-invalid {
+        border-color: var(--fail);
+        background: #fffafa;
+      }
+
+      .input.text-right {
+        text-align: right;
+      }
+
+      .field-hint {
+        font-size: 12px;
+        color: var(--ink-muted);
+        min-height: 18px;
+      }
+
+      .field-hint.is-error {
+        color: var(--fail);
+        font-weight: 600;
+      }
+
+      .field-hint.is-ok {
+        color: var(--pass);
+        font-weight: 600;
+      }
+
+      /* Quote confirmation box */
+      .quote-confirm {
+        margin-top: 16px;
+        padding: 14px 16px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--warn-border);
+        background: var(--warn-bg);
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .quote-confirm[hidden] {
+        display: none;
+      }
+
+      .quote-confirm input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        margin-top: 2px;
+        flex-shrink: 0;
+        accent-color: var(--accent);
+      }
+
+      .quote-confirm label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #78350f;
+        cursor: pointer;
+      }
+
+      .quote-confirm-sub {
+        display: block;
+        margin-top: 2px;
+        font-size: 13px;
+        font-weight: 400;
+        color: #92400e;
+      }
+
+      /* Line items table */
+      .lines-section {
+        margin-top: 24px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+      }
+
+      .lines-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+      }
+
+      .lines-table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      .lines-table th {
+        text-align: left;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--ink-secondary);
+        padding: 10px 8px;
+        background: var(--surface-subtle);
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        white-space: nowrap;
+      }
+
+      .lines-table th.num-col {
+        text-align: right;
+      }
+
+      .lines-table td {
+        padding: 10px 6px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+
+      .lines-table td.idx-cell {
+        width: 34px;
+        padding-top: 19px;
+        font-size: 13px;
+        color: var(--ink-muted);
+        text-align: center;
+      }
+
+      .lines-table td.desc-cell {
+        min-width: 210px;
+      }
+
+      .lines-table td.qty-cell {
+        width: 82px;
+      }
+
+      .lines-table td.price-cell,
+      .lines-table td.total-cell {
+        width: 136px;
+      }
+
+      .lines-table td.act-cell {
+        width: 82px;
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      .line-row-note {
+        margin-top: 4px;
+        font-size: 12px;
+        line-height: 1.35;
+      }
+
+      .line-row-note.is-error {
+        color: var(--fail);
+        font-weight: 600;
+      }
+
+      .line-row-note.is-muted {
+        color: var(--ink-muted);
+      }
+
+      .line-calc-btn {
+        appearance: none;
+        background: transparent;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        padding: 0 8px;
+        min-height: 42px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink-secondary);
+        margin-right: 4px;
+      }
+
+      .line-calc-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: var(--accent-soft);
+      }
+
+      .line-del-btn {
+        appearance: none;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: var(--radius-sm);
+        min-width: 36px;
+        min-height: 42px;
+        padding: 0 8px;
+        color: var(--ink-muted);
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      .line-del-btn:hover {
+        color: var(--fail);
+        background: var(--fail-bg);
+        border-color: var(--fail-border);
+      }
+
+      /* Totals bar under line items */
+      .totals-footer {
+        margin-top: 18px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+        gap: 20px;
+        align-items: start;
+      }
+
+      .summary-stats {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding-top: 6px;
+      }
+
+      .summary-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 14px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .summary-row:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
+      }
+
+      .summary-label {
+        color: var(--ink-secondary);
+      }
+
+      .summary-val {
+        font-weight: 700;
+        font-size: 15px;
+      }
+
+      .summary-val.is-error {
+        color: var(--fail);
+      }
+
+      .summary-val.is-ok {
+        color: var(--pass);
+      }
+
+      .tolerance-inline {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 8px;
+        font-size: 13px;
+        color: var(--ink-secondary);
+      }
+
+      .tolerance-inline input {
+        width: 112px;
+        min-height: 36px;
+        padding: 5px 10px;
+        text-align: right;
+      }
+
+      /* Right column: Verdict Panel */
+      .verdict-column {
+        position: sticky;
+        top: 20px;
+      }
+
+      .verdict-banner {
+        border-radius: var(--radius-md);
+        padding: 20px 22px;
+        border: 1px solid var(--border);
+        margin-bottom: 18px;
+      }
+
+      .verdict-banner.is-pass {
+        background: var(--pass-bg);
+        border-color: var(--pass-border);
+        color: var(--pass);
+      }
+
+      .verdict-banner.is-fail {
+        background: var(--fail-bg);
+        border-color: var(--fail-border);
+        color: var(--fail);
+      }
+
+      .verdict-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .verdict-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+        font-size: 32px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+      }
+
+      .verdict-score {
+        font-size: 13px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .verdict-subtitle {
+        margin: 8px 0 0;
+        font-size: 14px;
+        color: var(--ink);
+      }
+
+      .reasons-box {
+        margin-bottom: 18px;
+      }
+
+      .reasons-heading {
+        margin: 0 0 10px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink-secondary);
+      }
+
+      .reason-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .reason-item {
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--fail-border);
+        background: var(--fail-bg);
+        color: #7f1d1d;
+        font-size: 13.5px;
+        line-height: 1.45;
+      }
+
+      .reason-item strong {
+        color: var(--fail);
+      }
+
+      .copy-section {
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+        margin-bottom: 18px;
+      }
+
+      .reasons-box[hidden] + .copy-section {
+        padding-top: 0;
+        border-top: 0;
+      }
+
+      /* Compact mobile verdict jump strip (visible only on <= 1024px) */
+      .mobile-verdict-bar {
+        display: none;
+        margin-bottom: 16px;
+        padding: 12px 14px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border);
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .mobile-verdict-bar.is-pass {
+        background: var(--pass-bg);
+        border-color: var(--pass-border);
+        color: var(--pass);
+      }
+
+      .mobile-verdict-bar.is-fail {
+        background: var(--fail-bg);
+        border-color: var(--fail-border);
+        color: var(--fail);
+      }
+
+      .mobile-verdict-main {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .mobile-verdict-label {
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+
+      .mobile-verdict-meta {
+        font-size: 13px;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+
+      .copy-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+
+      .copy-actions .btn-primary {
+        flex: 1 1 180px;
+      }
+
+      .copy-preview {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: var(--surface-subtle);
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: var(--ink);
+        word-break: break-word;
+        user-select: all;
+      }
+
+      .copy-feedback {
+        margin-top: 6px;
+        min-height: 18px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--pass);
+      }
+
+      /* Audit checklist */
+      .checklist {
+        list-style: none;
+        margin: 0;
+        padding: 14px 0 0;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .check-item {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 13px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #eef2f6;
+      }
+
+      .check-item:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
+      }
+
+      .check-name {
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .check-detail {
+        display: block;
+        font-size: 12px;
+        color: var(--ink-muted);
+        margin-top: 2px;
+      }
+
+      .check-state {
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .check-state.is-pass {
+        color: var(--pass);
+      }
+
+      .check-state.is-fail {
+        color: var(--fail);
+      }
+
+      /* Secondary tabs: Data & Backup */
+      .data-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+        align-items: start;
+      }
+
+      .inline-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 16px;
+        align-items: end;
+      }
+
+      .inline-form .field {
+        flex: 1 1 130px;
+      }
+
+      .data-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+      }
+
+      .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13.5px;
+      }
+
+      .data-table th {
+        text-align: left;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--ink-secondary);
+        padding: 10px 10px;
+        background: var(--surface-subtle);
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        white-space: nowrap;
+      }
+
+      .data-table th.num-col,
+      .data-table td.num-col {
+        text-align: right;
+      }
+
+      .data-table td {
+        padding: 9px 10px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: middle;
+      }
+
+      .empty-state {
+        padding: 24px 16px;
+        text-align: center;
+        color: var(--ink-muted);
+        font-size: 14px;
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-sm);
+      }
+
+      .status-note {
+        margin-top: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        min-height: 20px;
+      }
+
+      .status-note.is-ok {
+        color: var(--pass);
+      }
+
+      .status-note.is-error {
+        color: var(--fail);
+      }
+
+      .btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .file-label {
+        position: relative;
+        overflow: hidden;
+      }
+
+      .file-label input[type="file"] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+
+      .textarea {
+        min-height: 112px;
+        resize: vertical;
+        font-family: var(--font-mono);
+        font-size: 13px;
+      }
+
+      /* Mobile responsive */
+      @media (max-width: 1024px) {
+        .mobile-verdict-bar {
+          display: flex;
+        }
+
+        .workbench {
+          grid-template-columns: 1fr;
+        }
+
+        .verdict-column {
+          position: static;
+        }
+
+        .data-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 720px) {
+        .topbar-inner {
+          padding: 12px 16px;
+          gap: 12px;
+          flex-wrap: wrap;
+        }
+
+        .brand {
+          font-size: 16px;
+        }
+
+        .topnav {
+          order: 3;
+          width: 100%;
+          gap: 18px;
+          border-top: 1px solid var(--border);
+          padding-top: 4px;
+        }
+
+        .container {
+          padding: 16px 14px 36px;
+        }
+
+        .panel {
+          padding: 16px;
+        }
+
+        .sample-strip {
+          padding: 12px 14px;
+        }
+
+        .sample-btn {
+          min-height: 40px;
+          font-size: 12.5px;
+        }
+
+        .form-grid {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+
+        .field.span-2,
+        .field.span-3 {
+          grid-column: span 1;
+        }
+
+        .totals-footer {
+          grid-template-columns: 1fr;
+          gap: 14px;
+        }
+
+        /* Responsive stacked line items on narrow mobile */
+        .lines-table thead {
+          display: none;
+        }
+
+        .lines-table,
+        .lines-table tbody,
+        .lines-table tr,
+        .lines-table td {
+          display: block;
+          width: 100%;
+        }
+
+        .lines-table tr {
+          border: 1px solid var(--border);
+          border-radius: var(--radius-sm);
+          padding: 12px;
+          margin-bottom: 12px;
+          background: var(--surface-subtle);
+        }
+
+        .lines-table td {
+          border: 0;
+          padding: 4px 0;
+          width: 100% !important;
+          min-width: 0 !important;
+        }
+
+        .lines-table td.idx-cell {
+          text-align: left;
+          padding: 0 0 6px;
+          font-weight: 700;
+          color: var(--ink-secondary);
+        }
+
+        .lines-table td.act-cell {
+          text-align: left;
+          padding-top: 8px;
+          display: flex;
+          gap: 8px;
+        }
+
+        .lines-table td::before {
+          content: attr(data-label);
+          display: block;
+          font-size: 12px;
+          font-weight: 600;
+          color: var(--ink-secondary);
+          margin-bottom: 4px;
+        }
+
+        .lines-table td.idx-cell::before {
+          content: "Dòng ";
+          display: inline;
+          font-size: 13px;
+          font-weight: 700;
+          color: var(--ink-secondary);
+          margin-bottom: 0;
+        }
+
+        .lines-table td.act-cell::before {
+          display: none;
+        }
+
+        .verdict-title {
+          font-size: 26px;
+        }
+
+        .btn {
+          min-height: 44px;
+        }
+
+        .input,
+        .select {
+          min-height: 44px;
+          font-size: 15px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="#kiem-phieu" class="brand" id="brandLink">Bàn kiểm phiếu sổ xe</a>
+        <nav class="topnav" role="tablist" aria-label="Điều hướng chính">
+          <button
+            type="button"
+            class="nav-tab"
+            role="tab"
+            id="tab-check"
+            aria-controls="view-check"
+            aria-selected="true"
+            data-view="check"
+          >
+            Kiểm phiếu
+          </button>
+          <button
+            type="button"
+            class="nav-tab"
+            role="tab"
+            id="tab-registry"
+            aria-controls="view-registry"
+            aria-selected="false"
+            data-view="registry"
+          >
+            Sổ mã &amp; ODO
+          </button>
+          <button
+            type="button"
+            class="nav-tab"
+            role="tab"
+            id="tab-backup"
+            aria-controls="view-backup"
+            aria-selected="false"
+            data-view="backup"
+          >
+            Nhập / Xuất dữ liệu
+          </button>
+        </nav>
+        <div class="topbar-action">
+          <button type="button" class="btn btn-primary" id="newVoucherBtn">Phiếu mới</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- VIEW 1: VOUCHER CHECK WORKBENCH -->
+      <section
+        id="view-check"
+        class="view-panel"
+        role="tabpanel"
+        aria-labelledby="tab-check"
+      >
+        <div class="sample-strip" aria-label="Phiếu mẫu kiểm thử">
+          <span class="sample-strip-label">6 phiếu mẫu kiểm thử nhanh:</span>
+          <div class="sample-buttons" id="sampleButtons"></div>
+        </div>
+
+        <div class="mobile-verdict-bar is-fail" id="mobileVerdictBar" aria-live="polite">
+          <div class="mobile-verdict-main">
+            <span class="mobile-verdict-label" id="mobileVerdictLabel">CHƯA ĐẠT</span>
+            <span class="mobile-verdict-meta mono" id="mobileVerdictMeta">0/8 tiêu chí</span>
+          </div>
+          <button type="button" class="btn btn-sm" id="jumpVerdictBtn">Xem chi tiết</button>
+        </div>
+
+        <div class="workbench">
+          <!-- Left: Voucher form -->
+          <div class="panel">
+            <div class="section-head">
+              <h1 class="section-title">Thông tin phiếu cần kiểm</h1>
+              <span class="meta-line" id="registrySummaryMeta"></span>
+            </div>
+
+            <form id="voucherForm" novalidate>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="voucherCode">Mã phiếu</label>
+                  <input
+                    id="voucherCode"
+                    name="voucherCode"
+                    type="text"
+                    class="input mono"
+                    placeholder="VD: 000045"
+                    autocomplete="off"
+                  />
+                  <div class="field-hint" id="hintCode"></div>
+                </div>
+
+                <div class="field">
+                  <label for="voucherDate">Ngày phiếu (dd/mm/yyyy)</label>
+                  <input
+                    id="voucherDate"
+                    name="voucherDate"
+                    type="text"
+                    inputmode="numeric"
+                    class="input mono"
+                    placeholder="VD: 05/12/2026"
+                    autocomplete="off"
+                  />
+                  <div class="field-hint" id="hintDate"></div>
+                </div>
+
+                <div class="field">
+                  <label for="voucherPlate">Biển số xe</label>
+                  <input
+                    id="voucherPlate"
+                    name="voucherPlate"
+                    type="text"
+                    class="input mono"
+                    placeholder="VD: 29A-71955 hoặc 30F-123.45"
+                    autocomplete="off"
+                  />
+                  <div class="field-hint" id="hintPlate"></div>
+                </div>
+
+                <div class="field span-2">
+                  <label for="voucherGarage">Tên garage / xưởng sửa chữa</label>
+                  <input
+                    id="voucherGarage"
+                    name="voucherGarage"
+                    type="text"
+                    class="input"
+                    placeholder="VD: Gara Minh Đức"
+                    autocomplete="off"
+                  />
+                  <div class="field-hint" id="hintGarage"></div>
+                </div>
+
+                <div class="field">
+                  <label for="voucherDocType">Loại chứng từ</label>
+                  <select id="voucherDocType" name="voucherDocType" class="select">
+                    <option value="Hoá đơn">Hoá đơn</option>
+                    <option value="Phiếu thu">Phiếu thu</option>
+                    <option value="Báo giá">Báo giá</option>
+                  </select>
+                  <div class="field-hint" id="hintDocType"></div>
+                </div>
+
+                <div class="field">
+                  <label for="voucherOdo">Số công-tơ-mét (km)</label>
+                  <input
+                    id="voucherOdo"
+                    name="voucherOdo"
+                    type="text"
+                    inputmode="numeric"
+                    class="input mono text-right"
+                    placeholder="VD: 54.800"
+                    autocomplete="off"
+                  />
+                  <div class="field-hint" id="hintOdo"></div>
+                </div>
+
+                <div class="field span-2">
+                  <label for="voucherTotalPaid">Tổng tiền thanh toán ghi trên phiếu (đ)</label>
+                  <input
+                    id="voucherTotalPaid"
+                    name="voucherTotalPaid"
+                    type="text"
+                    inputmode="numeric"
+                    class="input mono text-right"
+                    placeholder="VD: 1.850.000"
+                    autocomplete="off"
+                  />
+                  <div class="field-hint" id="hintTotalPaid"></div>
+                </div>
+              </div>
+
+              <div class="quote-confirm" id="quoteConfirmBox" hidden>
+                <input type="checkbox" id="quoteConfirmed" />
+                <label for="quoteConfirmed">
+                  Xác nhận cho phép nhập Báo giá như chứng từ đã thanh toán
+                  <span class="quote-confirm-sub">
+                    Mặc định báo giá chưa được phép ghi vào sổ chi phí thực tế nếu chưa xác nhận đã thanh toán.
+                  </span>
+                </label>
+              </div>
+
+              <!-- Line items -->
+              <div class="lines-section">
+                <div class="section-head">
+                  <h2 class="section-title">Chi tiết hạng mục trên phiếu</h2>
+                  <button type="button" class="btn btn-sm" id="addLineBtn">+ Thêm dòng</button>
+                </div>
+
+                <div class="lines-table-wrap">
+                  <table class="lines-table" aria-label="Bảng hạng mục chi phí">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Nội dung / Hạng mục</th>
+                        <th class="num-col">SL</th>
+                        <th class="num-col">Đơn giá (đ)</th>
+                        <th class="num-col">Thành tiền (đ)</th>
+                        <th class="num-col">Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody id="lineItemsBody"></tbody>
+                  </table>
+                </div>
+
+                <div class="totals-footer">
+                  <div>
+                    <div class="tolerance-inline">
+                      <label for="toleranceInput">Sai số tổng tiền cho phép (đ):</label>
+                      <input
+                        id="toleranceInput"
+                        type="text"
+                        inputmode="numeric"
+                        class="input mono"
+                        value="0"
+                        aria-label="Sai số tổng tiền cho phép tính bằng đồng"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="summary-stats">
+                    <div class="summary-row">
+                      <span class="summary-label">Cộng các dòng</span>
+                      <span class="summary-val mono" id="sumLinesDisplay">0đ</span>
+                    </div>
+                    <div class="summary-row">
+                      <span class="summary-label">Tổng ghi trên phiếu</span>
+                      <span class="summary-val mono" id="totalPaidDisplay">0đ</span>
+                    </div>
+                    <div class="summary-row">
+                      <span class="summary-label">Chênh lệch</span>
+                      <span class="summary-val mono" id="diffDisplay">0đ</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <!-- Right: Verdict & Copy Panel -->
+          <aside class="panel verdict-column" aria-label="Kết quả kiểm tra phiếu">
+            <div class="verdict-banner is-fail" id="verdictBanner" data-testid="verdict-banner">
+              <div class="verdict-top">
+                <h2 class="verdict-title" id="verdictTitle">CHƯA ĐẠT</h2>
+                <span class="verdict-score mono" id="verdictScore">0/8 tiêu chí</span>
+              </div>
+              <p class="verdict-subtitle" id="verdictSubtitle"></p>
+            </div>
+
+            <div class="reasons-box" id="reasonsBox">
+              <h3 class="reasons-heading" id="reasonsHeading">Lý do chưa đạt</h3>
+              <ul class="reason-list" id="reasonList"></ul>
+            </div>
+
+            <div class="copy-section">
+              <div class="copy-actions">
+                <button type="button" class="btn btn-primary" id="copyResultBtn">
+                  Chép phiếu đã kiểm
+                </button>
+                <button type="button" class="btn btn-pass" id="saveToLogBtn">
+                  Ghi vào sổ xe
+                </button>
+              </div>
+              <div
+                class="copy-preview"
+                id="copyPreview"
+                data-testid="copy-preview"
+                aria-label="Dòng kết quả kiểm tra để sao chép"
+              ></div>
+              <div class="copy-feedback" id="copyFeedback" role="status" aria-live="polite"></div>
+            </div>
+
+            <h3 class="reasons-heading">Chi tiết 8 tiêu chí kiểm tra</h3>
+            <ul class="checklist" id="checklistBody"></ul>
+          </aside>
+        </div>
+      </section>
+
+      <!-- VIEW 2: USED CODES & ODOMETER REGISTRY -->
+      <section
+        id="view-registry"
+        class="view-panel"
+        role="tabpanel"
+        aria-labelledby="tab-registry"
+        hidden
+      >
+        <div class="data-grid">
+          <!-- Used voucher codes -->
+          <div class="panel">
+            <div class="section-head">
+              <h2 class="section-title">Danh sách mã phiếu đã dùng</h2>
+              <span class="meta-line" id="usedCodesCountMeta"></span>
+            </div>
+
+            <form id="addCodeForm" class="inline-form">
+              <div class="field">
+                <label for="newUsedCode">Thêm mã đã dùng</label>
+                <input
+                  id="newUsedCode"
+                  type="text"
+                  class="input mono"
+                  placeholder="VD: 000051"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="field">
+                <label for="searchCodeInput">Tìm kiếm mã</label>
+                <input
+                  id="searchCodeInput"
+                  type="search"
+                  class="input"
+                  placeholder="Lọc theo mã, biển số..."
+                  autocomplete="off"
+                />
+              </div>
+              <button type="submit" class="btn btn-primary">Thêm mã</button>
+            </form>
+
+            <div class="data-table-wrap">
+              <table class="data-table" aria-label="Bảng mã phiếu đã dùng">
+                <thead>
+                  <tr>
+                    <th>Mã phiếu</th>
+                    <th>Ngày</th>
+                    <th>Biển số</th>
+                    <th class="num-col">Tổng tiền</th>
+                    <th class="num-col">Xoá</th>
+                  </tr>
+                </thead>
+                <tbody id="usedCodesBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Last odometer per plate -->
+          <div class="panel">
+            <div class="section-head">
+              <h2 class="section-title">Số km (ODO) gần nhất theo xe</h2>
+              <span class="meta-line" id="odoCountMeta"></span>
+            </div>
+
+            <form id="addOdoForm" class="inline-form">
+              <div class="field">
+                <label for="newOdoPlate">Biển số xe</label>
+                <input
+                  id="newOdoPlate"
+                  type="text"
+                  class="input mono"
+                  placeholder="VD: 29A-71955"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="field">
+                <label for="newOdoKm">Số km gần nhất</label>
+                <input
+                  id="newOdoKm"
+                  type="text"
+                  inputmode="numeric"
+                  class="input mono text-right"
+                  placeholder="VD: 52.400"
+                  autocomplete="off"
+                />
+              </div>
+              <button type="submit" class="btn btn-primary">Cập nhật ODO</button>
+            </form>
+
+            <div class="data-table-wrap">
+              <table class="data-table" aria-label="Bảng công tơ mét theo biển số">
+                <thead>
+                  <tr>
+                    <th>Biển số</th>
+                    <th class="num-col">Km gần nhất</th>
+                    <th>Ngày / Mã</th>
+                    <th class="num-col">Xoá</th>
+                  </tr>
+                </thead>
+                <tbody id="odoTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Saved history -->
+        <div class="panel" style="margin-top: 24px">
+          <div class="section-head">
+            <h2 class="section-title">Lịch sử phiếu đã ghi sổ</h2>
+            <span class="meta-line" id="historyCountMeta"></span>
+          </div>
+          <div id="historyContainer"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: EXPORT / IMPORT & SETTINGS -->
+      <section
+        id="view-backup"
+        class="view-panel"
+        role="tabpanel"
+        aria-labelledby="tab-backup"
+        hidden
+      >
+        <div class="data-grid">
+          <div class="panel">
+            <div class="section-head">
+              <h2 class="section-title">Nhập danh sách mã đã dùng từ CSV</h2>
+              <span class="meta-line">Hỗ trợ cột ma_phieu, ngay, bien_so, km, tong_tien</span>
+            </div>
+
+            <div class="btn-row" style="margin-bottom: 14px">
+              <label class="btn file-label">
+                Chọn tệp CSV
+                <input type="file" id="csvFileInput" accept=".csv,text/csv,text/plain" />
+              </label>
+              <button type="button" class="btn" id="exportCsvBtn">Xuất sổ mã ra CSV</button>
+            </div>
+
+            <div class="field">
+              <label for="csvPasteArea">Hoặc dán trực tiếp nội dung CSV (mỗi dòng 1 mã hoặc nhiều cột cách bằng dấu phẩy)</label>
+              <textarea
+                id="csvPasteArea"
+                class="textarea"
+                placeholder="ma_phieu,ngay,bien_so,km,tong_tien&#10;000088,01/12/2026,29A-71955,53000,950000&#10;000089"
+              ></textarea>
+            </div>
+            <div class="btn-row" style="margin-top: 12px">
+              <button type="button" class="btn btn-primary" id="importCsvPasteBtn">
+                Nhập mã từ khung CSV
+              </button>
+            </div>
+            <div class="status-note" id="csvStatusNote" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="panel">
+            <div class="section-head">
+              <h2 class="section-title">Sao lưu &amp; khôi phục toàn bộ (JSON)</h2>
+              <span class="meta-line">Lưu cục bộ trong localStorage trình duyệt</span>
+            </div>
+
+            <p style="margin: 0 0 16px; font-size: 14px; color: var(--ink-secondary)">
+              Xuất toàn bộ danh sách mã đã dùng, số km gần nhất theo từng xe, ngưỡng sai số và lịch sử ghi sổ để chuyển sang máy khác hoặc lưu dự phòng.
+            </p>
+
+            <div class="btn-row" style="margin-bottom: 18px">
+              <button type="button" class="btn btn-primary" id="exportJsonBtn">Xuất tệp JSON</button>
+              <label class="btn file-label">
+                Nhập tệp JSON
+                <input type="file" id="jsonFileInput" accept=".json,application/json" />
+              </label>
+            </div>
+
+            <div class="section-head" style="margin-top: 22px">
+              <h3 class="section-title">Khôi phục dữ liệu mẫu mặc định</h3>
+            </div>
+            <p style="margin: 0 0 12px; font-size: 13.5px; color: var(--ink-secondary)">
+              Đặt lại danh sách mã mẫu (có sẵn mã 000032 để thử báo TRÙNG MÃ), chỉ số ODO mẫu và sai số 0đ.
+            </p>
+            <div class="btn-row">
+              <button type="button" class="btn" id="resetSeedBtn">Khôi phục dữ liệu mẫu</button>
+            </div>
+            <div class="status-note" id="jsonStatusNote" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+
+        // =========================================================================
+        // 1. PURE VALIDATION, FORMATTING & PARSING LOGIC (exported for unit tests)
+        // =========================================================================
+
+        var STORAGE_KEY = "ban_kiem_phieu_so_xe_v1";
+
+        function pad2(n) {
+          return n < 10 ? "0" + n : String(n);
+        }
+
+        function formatDateVN(dateObj) {
+          return (
+            pad2(dateObj.getDate()) +
+            "/" +
+            pad2(dateObj.getMonth() + 1) +
+            "/" +
+            dateObj.getFullYear()
+          );
+        }
+
+        function shiftDaysFrom(baseDate, deltaDays) {
+          var d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+          d.setDate(d.getDate() + deltaDays);
+          return d;
+        }
+
+        function formatVND(amount) {
+          if (amount === null || amount === undefined || Number.isNaN(amount)) return "0đ";
+          var neg = amount < 0;
+          var rounded = Math.round(Math.abs(amount));
+          var str = String(rounded).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+          return (neg ? "-" : "") + str + "đ";
+        }
+
+        function formatNumberVN(val) {
+          if (val === null || val === undefined || Number.isNaN(val)) return "";
+          var neg = val < 0;
+          var abs = Math.abs(val);
+          var parts = String(abs).split(".");
+          parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+          return (neg ? "-" : "") + (parts.length > 1 ? parts[0] + "," + parts[1] : parts[0]);
+        }
+
+        /**
+         * Parse a numeric input that may contain Vietnamese thousands dots, commas, spaces, or "đ".
+         * For quantities (allowDecimal = true), comma or single dot with <= 2 trailing digits is decimal.
+         * For VND / km (allowDecimal = false), dots and commas are treated as thousands separators.
+         */
+        function parseNumericInput(raw, allowDecimal) {
+          if (raw === null || raw === undefined) return { valid: false, empty: true, value: NaN };
+          var s = String(raw).trim();
+          if (!s) return { valid: false, empty: true, value: NaN };
+
+          s = s.replace(/[đĐ\s]/g, "");
+          if (!s) return { valid: false, empty: true, value: NaN };
+
+          if (allowDecimal) {
+            // Handle Vietnamese decimal comma: e.g. "1,5" -> "1.5"
+            // If both dot and comma exist, dot is thousands, comma is decimal.
+            if (s.indexOf(".") !== -1 && s.indexOf(",") !== -1) {
+              s = s.replace(/\./g, "").replace(",", ".");
+            } else if (s.indexOf(",") !== -1) {
+              // If comma followed by 3 digits and there are multiple commas, thousands; else decimal
+              if (/^\d{1,3}(,\d{3})+$/.test(s)) {
+                s = s.replace(/,/g, "");
+              } else {
+                s = s.replace(",", ".");
+              }
+            }
+            if (!/^-?\d+(\.\d+)?$/.test(s)) {
+              return { valid: false, empty: false, value: NaN };
+            }
+            var num = Number(s);
+            return Number.isFinite(num)
+              ? { valid: true, empty: false, value: num }
+              : { valid: false, empty: false, value: NaN };
+          }
+
+          // Integer money / km: allow plain digits or grouped thousands (1.850.000 or 1,850,000)
+          if (/^-?\d+$/.test(s)) {
+            var nPlain = Number(s);
+            return Number.isFinite(nPlain)
+              ? { valid: true, empty: false, value: nPlain }
+              : { valid: false, empty: false, value: NaN };
+          }
+          if (/^-?\d{1,3}([.,]\d{3})+$/.test(s)) {
+            var cleaned = s.replace(/[.,]/g, "");
+            var nGrouped = Number(cleaned);
+            return Number.isFinite(nGrouped)
+              ? { valid: true, empty: false, value: nGrouped }
+              : { valid: false, empty: false, value: NaN };
+          }
+          return { valid: false, empty: false, value: NaN };
+        }
+
+        function parseDateVN(raw) {
+          var s = String(raw || "").trim();
+          if (!s) return { valid: false, empty: true, date: null, normalized: "" };
+          var m = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.exec(s);
+          if (!m) {
+            return {
+              valid: false,
+              empty: false,
+              date: null,
+              normalized: s,
+              error: "Sai định dạng ngày (cần dd/mm/yyyy)",
+            };
+          }
+          var day = Number(m[1]);
+          var month = Number(m[2]);
+          var year = Number(m[3]);
+          if (year < 1990 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
+            return {
+              valid: false,
+              empty: false,
+              date: null,
+              normalized: s,
+              error: "Ngày không hợp lệ (" + s + ")",
+            };
+          }
+          var d = new Date(year, month - 1, day);
+          if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day) {
+            return {
+              valid: false,
+              empty: false,
+              date: null,
+              normalized: s,
+              error: "Ngày không tồn tại trên lịch (" + s + ")",
+            };
+          }
+          return {
+            valid: true,
+            empty: false,
+            date: d,
+            normalized: pad2(day) + "/" + pad2(month) + "/" + year,
+          };
+        }
+
+        /**
+         * Validate & normalize Vietnamese license plates.
+         * Examples:
+         *   "29a 71955" -> normalized "29A-71955", key "29A71955"
+         *   "30f-123.45" -> normalized "30F-123.45", key "30F12345"
+         *   "51g 842.19" -> normalized "51G-842.19", key "51G84219"
+         *   "29B1-123.45" -> normalized "29B1-123.45", key "29B112345"
+         *   "29A-4567" -> normalized "29A-4567", key "29A4567"
+         */
+        function normalizePlateVN(raw) {
+          var original = String(raw || "").trim();
+          if (!original) {
+            return { valid: false, empty: true, normalized: "", key: "", error: "" };
+          }
+          var upper = original.toUpperCase().replace(/\s+/g, " ");
+          var hadDot = upper.indexOf(".") !== -1;
+
+          // Match Vietnamese plates while respecting separator boundary so 6-digit numbers
+          // like "29X-999999" cannot bleed a digit into the series.
+          // Form A (separated): 29A-71955, 30F-123.45, 29-B1 123.45, 29B1-123.45
+          // Form B (compact without separator between series & number): 29A71955, 30F123.45, 29LD12345
+          var m = /^(\d{2})[\s\-]?([A-Z]{1,2}|[A-Z]\d)[\s\-]+(\d{4}|\d{5}|\d{3}\.\d{2})$/.exec(upper);
+          if (!m) {
+            m = /^(\d{2})[\s\-]?([A-Z]{1,2})(\d{4}|\d{5}|\d{3}\.\d{2})$/.exec(upper);
+          }
+          if (!m) {
+            var compactFallback = upper.replace(/[\s\-]+/g, "");
+            return {
+              valid: false,
+              empty: false,
+              normalized: upper,
+              key: compactFallback.replace(/\./g, ""),
+              error: "Biển số \"" + original + "\" không đúng chuẩn VN (VD: 29A-71955 hoặc 30F-123.45)",
+            };
+          }
+
+          var province = Number(m[1]);
+          if (province < 11 || province > 99) {
+            return {
+              valid: false,
+              empty: false,
+              normalized: upper,
+              key: upper.replace(/[\s\-\.]+/g, ""),
+              error: "Mã tỉnh biển số \"" + m[1] + "\" không hợp lệ (11–99)",
+            };
+          }
+
+          var series = m[2];
+          var numPart = m[3];
+          var digitsOnly = numPart.replace(/\./g, "");
+          var formattedNum =
+            digitsOnly.length === 5 && hadDot
+              ? digitsOnly.slice(0, 3) + "." + digitsOnly.slice(3)
+              : digitsOnly;
+
+          var normalized = m[1] + series + "-" + formattedNum;
+          var key = m[1] + series + digitsOnly;
+          return {
+            valid: true,
+            empty: false,
+            normalized: normalized,
+            key: key,
+            error: "",
+          };
+        }
+
+        function normalizeCodeKey(code) {
+          return String(code || "").trim().toUpperCase();
+        }
+
+        /**
+         * Run all 8 checks on a voucher against local state (usedCodes, lastOdoByPlate, tolerance)
+         * and a reference `todayDate` (for deterministic testing).
+         */
+        function validateVoucher(voucher, context) {
+          var todayRaw = (context && context.today) || new Date();
+          var today = new Date(todayRaw.getFullYear(), todayRaw.getMonth(), todayRaw.getDate());
+          var tolerance = Math.max(0, Number((context && context.tolerance) || 0) || 0);
+          var usedCodesList = (context && context.usedCodes) || [];
+          var lastOdoByPlate = (context && context.lastOdoByPlate) || {};
+
+          var usedMap = {};
+          for (var u = 0; u < usedCodesList.length; u++) {
+            var item = usedCodesList[u];
+            var c = typeof item === "string" ? item : item.code;
+            var k = normalizeCodeKey(c);
+            if (k) usedMap[k] = typeof item === "string" ? { code: item } : item;
+          }
+
+          var codeTrim = String(voucher.code || "").trim();
+          var codeKey = normalizeCodeKey(codeTrim);
+          var garageTrim = String(voucher.garage || "").trim();
+          var docType = String(voucher.docType || "").trim();
+          var dateInfo = parseDateVN(voucher.date);
+          var plateInfo = normalizePlateVN(voucher.plate);
+          var odoParsed = parseNumericInput(voucher.odo, false);
+          var totalPaidParsed = parseNumericInput(voucher.totalPaid, false);
+          var lines = Array.isArray(voucher.lines) ? voucher.lines : [];
+
+          var reasons = [];
+          var fieldErrors = {};
+          var lineErrors = [];
+
+          // 1. No empty fields
+          var missingFields = [];
+          if (!codeTrim) {
+            missingFields.push("Mã phiếu");
+            fieldErrors.code = "Thiếu mã phiếu";
+          }
+          if (dateInfo.empty) {
+            missingFields.push("Ngày phiếu");
+            fieldErrors.date = "Thiếu ngày phiếu";
+          }
+          if (plateInfo.empty) {
+            missingFields.push("Biển số xe");
+            fieldErrors.plate = "Thiếu biển số xe";
+          }
+          if (!garageTrim) {
+            missingFields.push("Tên garage");
+            fieldErrors.garage = "Thiếu tên garage";
+          }
+          if (!docType) {
+            missingFields.push("Loại chứng từ");
+            fieldErrors.docType = "Thiếu loại chứng từ";
+          }
+          if (odoParsed.empty) {
+            missingFields.push("Số km");
+            fieldErrors.odo = "Thiếu số công-tơ-mét";
+          } else if (!odoParsed.valid || odoParsed.value < 0) {
+            fieldErrors.odo = "Số km không hợp lệ";
+          }
+          if (totalPaidParsed.empty) {
+            missingFields.push("Tổng thanh toán");
+            fieldErrors.totalPaid = "Thiếu tổng thanh toán";
+          } else if (!totalPaidParsed.valid || totalPaidParsed.value < 0) {
+            fieldErrors.totalPaid = "Tổng thanh toán không hợp lệ";
+          }
+
+          if (lines.length === 0) {
+            missingFields.push("Hạng mục chi phí (ít nhất 1 dòng)");
+          }
+
+          var lineMathIssues = [];
+          var sumLines = 0;
+          var allLineTotalsValid = lines.length > 0;
+
+          for (var i = 0; i < lines.length; i++) {
+            var row = lines[i] || {};
+            var desc = String(row.desc || "").trim();
+            var qtyP = parseNumericInput(row.qty, true);
+            var priceP = parseNumericInput(row.unitPrice, false);
+            var totalP = parseNumericInput(row.lineTotal, false);
+            var rowErr = { desc: false, qty: false, unitPrice: false, lineTotal: false, message: "" };
+            var rowMissing = [];
+
+            if (!desc) {
+              rowMissing.push("nội dung");
+              rowErr.desc = true;
+            }
+            if (qtyP.empty) {
+              rowMissing.push("SL");
+              rowErr.qty = true;
+            } else if (!qtyP.valid || qtyP.value <= 0) {
+              rowErr.qty = true;
+              lineMathIssues.push("Dòng " + (i + 1) + ": số lượng phải lớn hơn 0");
+              rowErr.message = "Số lượng phải > 0";
+            }
+            if (priceP.empty) {
+              rowMissing.push("đơn giá");
+              rowErr.unitPrice = true;
+            } else if (!priceP.valid || priceP.value < 0) {
+              rowErr.unitPrice = true;
+              lineMathIssues.push("Dòng " + (i + 1) + ": đơn giá không hợp lệ");
+              rowErr.message = "Đơn giá không hợp lệ";
+            }
+            if (totalP.empty) {
+              rowMissing.push("thành tiền");
+              rowErr.lineTotal = true;
+              allLineTotalsValid = false;
+            } else if (!totalP.valid || totalP.value < 0) {
+              rowErr.lineTotal = true;
+              allLineTotalsValid = false;
+              lineMathIssues.push("Dòng " + (i + 1) + ": thành tiền không hợp lệ");
+              rowErr.message = "Thành tiền không hợp lệ";
+            } else {
+              sumLines += totalP.value;
+            }
+
+            if (rowMissing.length > 0) {
+              missingFields.push("Dòng " + (i + 1) + " thiếu " + rowMissing.join(", "));
+              if (!rowErr.message) {
+                rowErr.message = "Thiếu " + rowMissing.join(", ");
+              }
+            } else if (qtyP.valid && qtyP.value > 0 && priceP.valid && priceP.value >= 0 && totalP.valid) {
+              var expected = Math.round(qtyP.value * priceP.value);
+              if (Math.round(totalP.value) !== expected) {
+                var delta = Math.round(totalP.value) - expected;
+                var sign = delta > 0 ? "+" : "";
+                var msg =
+                  "Dòng " +
+                  (i + 1) +
+                  (desc ? " (" + desc + ")" : "") +
+                  ": thành tiền " +
+                  formatVND(totalP.value) +
+                  " ≠ " +
+                  formatNumberVN(qtyP.value) +
+                  " × " +
+                  formatVND(priceP.value) +
+                  " (" +
+                  formatVND(expected) +
+                  ", lệch " +
+                  sign +
+                  formatVND(delta) +
+                  ")";
+                lineMathIssues.push(msg);
+                rowErr.lineTotal = true;
+                rowErr.message =
+                  "Lệch " + sign + formatVND(delta) + " (đúng là " + formatVND(expected) + ")";
+              }
+            }
+
+            lineErrors.push(rowErr);
+          }
+
+          var checkEmptyOk =
+            missingFields.length === 0 &&
+            odoParsed.valid &&
+            odoParsed.value >= 0 &&
+            totalPaidParsed.valid &&
+            totalPaidParsed.value >= 0;
+          var checkEmptyDetail = checkEmptyOk
+            ? "Đầy đủ thông tin phiếu và " + lines.length + " hạng mục"
+            : missingFields.length > 0
+              ? "Thiếu: " + missingFields.join("; ")
+              : "Số km hoặc tổng thanh toán sai định dạng số";
+
+          if (!checkEmptyOk) {
+            reasons.push(checkEmptyDetail);
+          }
+
+          // 2. Line math check
+          var checkLineMathOk = lines.length > 0 && lineMathIssues.length === 0 && allLineTotalsValid;
+          var checkLineMathDetail = checkLineMathOk
+            ? "Tất cả " + lines.length + " dòng khớp SL × đơn giá"
+            : lineMathIssues.length > 0
+              ? lineMathIssues.join("; ")
+              : "Chưa đủ dữ liệu số để kiểm tính từng dòng";
+
+          if (lineMathIssues.length > 0) {
+            for (var lm = 0; lm < lineMathIssues.length; lm++) {
+              reasons.push(lineMathIssues[lm]);
+            }
+          }
+
+          // 3. Sum of lines = total paid (within tolerance)
+          var diffTotal = totalPaidParsed.valid ? Math.round(totalPaidParsed.value - sumLines) : NaN;
+          var checkSumOk =
+            allLineTotalsValid &&
+            totalPaidParsed.valid &&
+            totalPaidParsed.value >= 0 &&
+            Math.abs(diffTotal) <= tolerance;
+
+          var checkSumDetail = "";
+          if (!allLineTotalsValid || !totalPaidParsed.valid) {
+            checkSumDetail = "Chưa thể đối chiếu tổng vì thiếu hoặc sai số liệu";
+          } else if (checkSumOk) {
+            checkSumDetail =
+              diffTotal === 0
+                ? "Khớp chính xác " + formatVND(sumLines)
+                : "Chênh " + formatVND(Math.abs(diffTotal)) + " (trong ngưỡng " + formatVND(tolerance) + ")";
+          } else {
+            checkSumDetail =
+              "Cộng dòng " +
+              formatVND(sumLines) +
+              " lệch tổng ghi trên phiếu " +
+              formatVND(totalPaidParsed.value) +
+              " (lệch " +
+              formatVND(Math.abs(diffTotal)) +
+              ", vượt ngưỡng " +
+              formatVND(tolerance) +
+              ")";
+            fieldErrors.totalPaid = checkSumDetail;
+            reasons.push(checkSumDetail);
+          }
+
+          // 4. Date valid and not in future
+          var checkDateOk = false;
+          var checkDateDetail = "";
+          if (dateInfo.empty) {
+            checkDateDetail = "Chưa nhập ngày phiếu";
+          } else if (!dateInfo.valid) {
+            checkDateDetail = dateInfo.error;
+            fieldErrors.date = dateInfo.error;
+            reasons.push(dateInfo.error);
+          } else if (dateInfo.date.getTime() > today.getTime()) {
+            checkDateDetail =
+              "Ngày phiếu " +
+              dateInfo.normalized +
+              " nằm ở tương lai (hôm nay " +
+              formatDateVN(today) +
+              ")";
+            fieldErrors.date = checkDateDetail;
+            reasons.push(checkDateDetail);
+          } else {
+            checkDateOk = true;
+            checkDateDetail = "Hợp lệ (" + dateInfo.normalized + ")";
+          }
+
+          // 5. License plate VN format
+          var checkPlateOk = plateInfo.valid;
+          var checkPlateDetail = "";
+          if (plateInfo.empty) {
+            checkPlateDetail = "Chưa nhập biển số xe";
+          } else if (!plateInfo.valid) {
+            checkPlateDetail = plateInfo.error;
+            fieldErrors.plate = plateInfo.error;
+            reasons.push(plateInfo.error);
+          } else {
+            checkPlateDetail = "Chuẩn hóa: " + plateInfo.normalized;
+          }
+
+          // 6. Duplicate voucher code
+          var isDuplicate = Boolean(codeKey && usedMap[codeKey]);
+          var checkCodeOk = Boolean(codeKey) && !isDuplicate;
+          var checkCodeDetail = "";
+          if (!codeKey) {
+            checkCodeDetail = "Chưa nhập mã phiếu";
+          } else if (isDuplicate) {
+            var dupMeta = usedMap[codeKey];
+            var extra = dupMeta && dupMeta.date ? " (ghi ngày " + dupMeta.date + ")" : "";
+            checkCodeDetail = "TRÙNG MÃ: Mã phiếu " + codeTrim + " đã tồn tại trong sổ" + extra;
+            fieldErrors.code = "TRÙNG MÃ (" + codeTrim + ")";
+            reasons.push(checkCodeDetail);
+          } else {
+            checkCodeDetail = "Mã " + codeTrim + " chưa sử dụng";
+          }
+
+          // 7. Odometer not lower than last recorded for that plate
+          var lastOdoRecord = plateInfo.valid ? lastOdoByPlate[plateInfo.key] || null : null;
+          var checkOdoOk = false;
+          var checkOdoDetail = "";
+          if (odoParsed.empty || !odoParsed.valid || odoParsed.value < 0) {
+            checkOdoDetail = "Chưa có số km hợp lệ";
+          } else if (!plateInfo.valid) {
+            checkOdoOk = true;
+            checkOdoDetail = formatNumberVN(odoParsed.value) + " km (chưa rõ biển số để so lần trước)";
+          } else if (lastOdoRecord && odoParsed.value < Number(lastOdoRecord.km)) {
+            var drop = Number(lastOdoRecord.km) - odoParsed.value;
+            checkOdoDetail =
+              "Số km " +
+              formatNumberVN(odoParsed.value) +
+              " km thấp hơn lần trước của xe " +
+              plateInfo.normalized +
+              " (" +
+              formatNumberVN(lastOdoRecord.km) +
+              " km, tụt " +
+              formatNumberVN(drop) +
+              " km)";
+            fieldErrors.odo = checkOdoDetail;
+            reasons.push(checkOdoDetail);
+          } else if (lastOdoRecord) {
+            var gain = odoParsed.value - Number(lastOdoRecord.km);
+            checkOdoOk = true;
+            checkOdoDetail =
+              formatNumberVN(odoParsed.value) +
+              " km (tăng +" +
+              formatNumberVN(gain) +
+              " km so với " +
+              formatNumberVN(lastOdoRecord.km) +
+              " km)";
+          } else {
+            checkOdoOk = true;
+            checkOdoDetail = formatNumberVN(odoParsed.value) + " km (lần ghi đầu tiên của xe này)";
+          }
+
+          // 8. Document type quote rule
+          var isQuote = docType === "Báo giá";
+          var quoteConfirmed = Boolean(voucher.quoteConfirmed);
+          var checkDocTypeOk = Boolean(docType) && (!isQuote || quoteConfirmed);
+          var checkDocTypeDetail = "";
+          if (!docType) {
+            checkDocTypeDetail = "Chưa chọn loại chứng từ";
+          } else if (isQuote && !quoteConfirmed) {
+            checkDocTypeDetail =
+              "Phiếu là Báo giá — không được nhập như chứng từ đã thanh toán khi chưa xác nhận";
+            fieldErrors.docType = "Cần xác nhận báo giá";
+            reasons.push(checkDocTypeDetail);
+          } else if (isQuote && quoteConfirmed) {
+            checkDocTypeDetail = "Báo giá (đã xác nhận cho phép nhập)";
+          } else {
+            checkDocTypeDetail = docType + " (chứng từ thanh toán hợp lệ)";
+          }
+
+          var checks = [
+            { id: "empty", label: "Đủ thông tin bắt buộc", ok: checkEmptyOk, detail: checkEmptyDetail },
+            { id: "lineMath", label: "Cộng từng dòng (SL × đơn giá)", ok: checkLineMathOk, detail: checkLineMathDetail },
+            { id: "sumTotal", label: "Tổng dòng = Tổng thanh toán", ok: checkSumOk, detail: checkSumDetail },
+            { id: "date", label: "Ngày phiếu hợp lệ & không ở tương lai", ok: checkDateOk, detail: checkDateDetail },
+            { id: "plate", label: "Định dạng biển số Việt Nam", ok: checkPlateOk, detail: checkPlateDetail },
+            { id: "code", label: "Không trùng mã phiếu đã dùng", ok: checkCodeOk, detail: checkCodeDetail },
+            { id: "odo", label: "Số km không tụt so với lần trước", ok: checkOdoOk, detail: checkOdoDetail },
+            { id: "docType", label: "Quy tắc chứng từ (Báo giá)", ok: checkDocTypeOk, detail: checkDocTypeDetail },
+          ];
+
+          var passedCount = 0;
+          for (var cIdx = 0; cIdx < checks.length; cIdx++) {
+            if (checks[cIdx].ok) passedCount++;
+          }
+
+          var passed = passedCount === checks.length;
+          var copyLine = formatCopyLine(voucher, {
+            passed: passed,
+            reasons: reasons,
+            dateInfo: dateInfo,
+            plateInfo: plateInfo,
+            totalPaidParsed: totalPaidParsed,
+            sumLines: sumLines,
+            isQuote: isQuote,
+            quoteConfirmed: quoteConfirmed,
+          });
+
+          return {
+            passed: passed,
+            passedCount: passedCount,
+            totalChecks: checks.length,
+            checks: checks,
+            reasons: reasons,
+            fieldErrors: fieldErrors,
+            lineErrors: lineErrors,
+            sumLines: sumLines,
+            totalPaid: totalPaidParsed.valid ? totalPaidParsed.value : NaN,
+            diffTotal: diffTotal,
+            plateInfo: plateInfo,
+            dateInfo: dateInfo,
+            lastOdoRecord: lastOdoRecord,
+            copyLine: copyLine,
+          };
+        }
+
+        function formatCopyLine(voucher, meta) {
+          var codeText = String(voucher.code || "").trim() || "(thiếu mã)";
+          var dateText =
+            meta.dateInfo && meta.dateInfo.valid
+              ? meta.dateInfo.normalized
+              : String(voucher.date || "").trim() || "(thiếu ngày)";
+          var plateText =
+            meta.plateInfo && meta.plateInfo.valid
+              ? meta.plateInfo.normalized
+              : String(voucher.plate || "").trim() || "(thiếu biển số)";
+          var garageText = String(voucher.garage || "").trim() || "(thiếu garage)";
+          var docTypeText = String(voucher.docType || "").trim() || "(thiếu loại)";
+          if (meta.isQuote && meta.quoteConfirmed) {
+            docTypeText = "Báo giá (đã xác nhận)";
+          }
+          var totalText =
+            meta.totalPaidParsed && meta.totalPaidParsed.valid
+              ? formatVND(meta.totalPaidParsed.value)
+              : "(thiếu tổng)";
+          var verdictText = meta.passed ? "ĐẠT" : "CHƯA ĐẠT";
+          var reasonText = meta.passed
+            ? "Hợp lệ (đủ 8/8 tiêu chí)"
+            : meta.reasons.join("; ");
+
+          return [
+            "PHIẾU",
+            codeText,
+            dateText,
+            plateText,
+            garageText,
+            docTypeText,
+            totalText,
+            verdictText,
+            reasonText,
+          ].join(" · ");
+        }
+
+        /**
+         * Parse CSV text for used voucher codes (and optional date, plate, km, total).
+         */
+        function parseUsedCodesCSV(csvText) {
+          var lines = String(csvText || "")
+            .replace(/^\uFEFF/, "")
+            .split(/\r?\n/)
+            .map(function (l) {
+              return l.trim();
+            })
+            .filter(Boolean);
+
+          if (lines.length === 0) return { codes: [], odos: [] };
+
+          function splitCSVLine(line) {
+            var out = [];
+            var cur = "";
+            var inQuotes = false;
+            for (var i = 0; i < line.length; i++) {
+              var ch = line[i];
+              if (ch === '"') {
+                if (inQuotes && line[i + 1] === '"') {
+                  cur += '"';
+                  i++;
+                } else {
+                  inQuotes = !inQuotes;
+                }
+              } else if ((ch === "," || ch === ";") && !inQuotes) {
+                out.push(cur.trim());
+                cur = "";
+              } else {
+                cur += ch;
+              }
+            }
+            out.push(cur.trim());
+            return out;
+          }
+
+          var firstCols = splitCSVLine(lines[0]).map(function (c) {
+            return c.toLowerCase();
+          });
+          var hasHeader = firstCols.some(function (c) {
+            return (
+              c.indexOf("ma") !== -1 ||
+              c.indexOf("code") !== -1 ||
+              c.indexOf("mã") !== -1 ||
+              c.indexOf("phieu") !== -1 ||
+              c.indexOf("phiếu") !== -1
+            );
+          });
+
+          var codeIdx = 0;
+          var dateIdx = 1;
+          var plateIdx = 2;
+          var kmIdx = 3;
+          var totalIdx = 4;
+
+          if (hasHeader) {
+            dateIdx = -1;
+            plateIdx = -1;
+            kmIdx = -1;
+            totalIdx = -1;
+            for (var h = 0; h < firstCols.length; h++) {
+              var col = firstCols[h];
+              if (col.indexOf("ma") !== -1 || col.indexOf("mã") !== -1 || col.indexOf("code") !== -1) {
+                codeIdx = h;
+              } else if (col.indexOf("ngay") !== -1 || col.indexOf("ngày") !== -1 || col.indexOf("date") !== -1) {
+                dateIdx = h;
+              } else if (col.indexOf("bien") !== -1 || col.indexOf("biển") !== -1 || col.indexOf("plate") !== -1) {
+                plateIdx = h;
+              } else if (col.indexOf("km") !== -1 || col.indexOf("odo") !== -1) {
+                kmIdx = h;
+              } else if (col.indexOf("tong") !== -1 || col.indexOf("tổng") !== -1 || col.indexOf("total") !== -1) {
+                totalIdx = h;
+              }
+            }
+          }
+
+          var startRow = hasHeader ? 1 : 0;
+          var codes = [];
+          var odos = [];
+
+          for (var r = startRow; r < lines.length; r++) {
+            var cols = splitCSVLine(lines[r]);
+            var codeVal = (cols[codeIdx] || "").trim();
+            if (!codeVal) continue;
+            var dateVal = dateIdx >= 0 ? (cols[dateIdx] || "").trim() : "";
+            var plateVal = plateIdx >= 0 ? (cols[plateIdx] || "").trim() : "";
+            var kmVal = kmIdx >= 0 ? parseNumericInput(cols[kmIdx], false) : { valid: false };
+            var totalVal = totalIdx >= 0 ? parseNumericInput(cols[totalIdx], false) : { valid: false };
+            var pInfo = plateVal ? normalizePlateVN(plateVal) : { valid: false };
+
+            codes.push({
+              code: codeVal,
+              date: dateVal,
+              plate: pInfo.valid ? pInfo.normalized : plateVal,
+              total: totalVal.valid ? totalVal.value : 0,
+            });
+
+            if (pInfo.valid && kmVal.valid && kmVal.value >= 0) {
+              odos.push({
+                key: pInfo.key,
+                plateDisplay: pInfo.normalized,
+                km: kmVal.value,
+                date: dateVal,
+                code: codeVal,
+              });
+            }
+          }
+
+          return { codes: codes, odos: odos };
+        }
+
+        function createSeedData(todayDate) {
+          var base = todayDate || new Date();
+          return {
+            tolerance: 0,
+            usedCodes: [
+              {
+                code: "000030",
+                date: formatDateVN(shiftDaysFrom(base, -18)),
+                plate: "29A-71955",
+                total: 1420000,
+              },
+              {
+                code: "000031",
+                date: formatDateVN(shiftDaysFrom(base, -14)),
+                plate: "51G-842.19",
+                total: 2350000,
+              },
+              {
+                code: "000032",
+                date: formatDateVN(shiftDaysFrom(base, -9)),
+                plate: "30F-123.45",
+                total: 1180000,
+              },
+              {
+                code: "000033",
+                date: formatDateVN(shiftDaysFrom(base, -5)),
+                plate: "29A-71955",
+                total: 960000,
+              },
+            ],
+            lastOdoByPlate: {
+              "29A71955": {
+                plateDisplay: "29A-71955",
+                km: 52400,
+                date: formatDateVN(shiftDaysFrom(base, -5)),
+                code: "000033",
+              },
+              "30F12345": {
+                plateDisplay: "30F-123.45",
+                km: 67200,
+                date: formatDateVN(shiftDaysFrom(base, -9)),
+                code: "000032",
+              },
+              "51G84219": {
+                plateDisplay: "51G-842.19",
+                km: 39800,
+                date: formatDateVN(shiftDaysFrom(base, -14)),
+                code: "000031",
+              },
+            },
+            history: [],
+          };
+        }
+
+        function createSamples(todayDate) {
+          var base = todayDate || new Date();
+          return [
+            {
+              id: "valid",
+              label: "1. Hợp lệ (ĐẠT)",
+              voucher: {
+                code: "000045",
+                date: formatDateVN(shiftDaysFrom(base, -1)),
+                plate: "29A-71955",
+                garage: "Gara Minh Đức",
+                docType: "Hoá đơn",
+                odo: "54.800",
+                totalPaid: "1.850.000",
+                quoteConfirmed: false,
+                lines: [
+                  { desc: "Thay dầu động cơ 5W-30 (4 lít)", qty: "1", unitPrice: "850.000", lineTotal: "850.000" },
+                  { desc: "Lọc dầu + lọc gió điều hoà", qty: "2", unitPrice: "250.000", lineTotal: "500.000" },
+                  { desc: "Công bảo dưỡng cấp 5 vạn", qty: "1", unitPrice: "500.000", lineTotal: "500.000" },
+                ],
+              },
+            },
+            {
+              id: "dup_code",
+              label: "2. Trùng mã 000032",
+              voucher: {
+                code: "000032",
+                date: formatDateVN(shiftDaysFrom(base, -2)),
+                plate: "30F-123.45",
+                garage: "Gara Hoàng Gia",
+                docType: "Hoá đơn",
+                odo: "68.500",
+                totalPaid: "1.200.000",
+                quoteConfirmed: false,
+                lines: [
+                  { desc: "Cân bằng động 4 bánh", qty: "4", unitPrice: "150.000", lineTotal: "600.000" },
+                  { desc: "Căn chỉnh độ chụm thước lái", qty: "1", unitPrice: "600.000", lineTotal: "600.000" },
+                ],
+              },
+            },
+            {
+              id: "wrong_sum",
+              label: "3. Sai cộng & tổng",
+              voucher: {
+                code: "000046",
+                date: formatDateVN(shiftDaysFrom(base, -3)),
+                plate: "51G-842.19",
+                garage: "Gara An Phát",
+                docType: "Phiếu thu",
+                odo: "41.200",
+                totalPaid: "1.500.000",
+                quoteConfirmed: false,
+                lines: [
+                  { desc: "Thay má phanh trước", qty: "1", unitPrice: "980.000", lineTotal: "980.000" },
+                  { desc: "Láng đĩa phanh", qty: "2", unitPrice: "180.000", lineTotal: "380.000" },
+                ],
+              },
+            },
+            {
+              id: "bad_plate",
+              label: "4. Biển số sai chuẩn",
+              voucher: {
+                code: "000047",
+                date: formatDateVN(shiftDaysFrom(base, -4)),
+                plate: "29X-999999",
+                garage: "Gara Đại Nam",
+                docType: "Hoá đơn",
+                odo: "31.500",
+                totalPaid: "750.000",
+                quoteConfirmed: false,
+                lines: [
+                  { desc: "Sạc gas điều hoà R134a", qty: "1", unitPrice: "550.000", lineTotal: "550.000" },
+                  { desc: "Vệ sinh dàn lạnh", qty: "1", unitPrice: "200.000", lineTotal: "200.000" },
+                ],
+              },
+            },
+            {
+              id: "future_date",
+              label: "5. Ngày tương lai",
+              voucher: {
+                code: "000048",
+                date: formatDateVN(shiftDaysFrom(base, 10)),
+                plate: "29A-71955",
+                garage: "Gara Minh Đức",
+                docType: "Hoá đơn",
+                odo: "55.100",
+                totalPaid: "640.000",
+                quoteConfirmed: false,
+                lines: [
+                  { desc: "Thay gạt mưa trước Bosch", qty: "2", unitPrice: "320.000", lineTotal: "640.000" },
+                ],
+              },
+            },
+            {
+              id: "quote_odo",
+              label: "6. Báo giá & tụt ODO",
+              voucher: {
+                code: "000049",
+                date: formatDateVN(shiftDaysFrom(base, -2)),
+                plate: "29A-71955",
+                garage: "Gara Tân Tiến",
+                docType: "Báo giá",
+                odo: "49.100",
+                totalPaid: "2.400.000",
+                quoteConfirmed: false,
+                lines: [
+                  { desc: "Thay ắc quy Varta 65Ah", qty: "1", unitPrice: "2.200.000", lineTotal: "2.200.000" },
+                  { desc: "Công lắp đặt & kiểm tra máy phát", qty: "1", unitPrice: "200.000", lineTotal: "200.000" },
+                ],
+              },
+            },
+          ];
+        }
+
+        // Expose pure core on globalThis for deterministic unit testing without side effects
+        if (typeof globalThis !== "undefined") {
+          globalThis.__BAN_KIEM_PHIEU_CORE__ = {
+            formatVND: formatVND,
+            formatNumberVN: formatNumberVN,
+            formatDateVN: formatDateVN,
+            parseNumericInput: parseNumericInput,
+            parseDateVN: parseDateVN,
+            normalizePlateVN: normalizePlateVN,
+            validateVoucher: validateVoucher,
+            parseUsedCodesCSV: parseUsedCodesCSV,
+            createSeedData: createSeedData,
+            createSamples: createSamples,
+          };
+        }
+
+        // Stop here if running in headless unit-test VM without DOM
+        if (typeof document === "undefined") return;
+
+        // =========================================================================
+        // 2. APPLICATION STATE & LOCALSTORAGE PERSISTENCE
+        // =========================================================================
+
+        var samples = createSamples(new Date());
+        var activeSampleId = "valid";
+
+        function cloneObj(obj) {
+          return JSON.parse(JSON.stringify(obj));
+        }
+
+        function createEmptyVoucher() {
+          return {
+            code: "",
+            date: formatDateVN(new Date()),
+            plate: "",
+            garage: "",
+            docType: "Hoá đơn",
+            odo: "",
+            totalPaid: "",
+            quoteConfirmed: false,
+            lines: [{ desc: "", qty: "1", unitPrice: "", lineTotal: "" }],
+          };
+        }
+
+        function loadState() {
+          var seed = createSeedData(new Date());
+          try {
+            var raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+              return {
+                tolerance: seed.tolerance,
+                usedCodes: seed.usedCodes,
+                lastOdoByPlate: seed.lastOdoByPlate,
+                history: seed.history,
+                draft: cloneObj(samples[0].voucher),
+              };
+            }
+            var parsed = JSON.parse(raw);
+            return {
+              tolerance:
+                typeof parsed.tolerance === "number" && parsed.tolerance >= 0
+                  ? parsed.tolerance
+                  : 0,
+              usedCodes: Array.isArray(parsed.usedCodes) ? parsed.usedCodes : seed.usedCodes,
+              lastOdoByPlate:
+                parsed.lastOdoByPlate && typeof parsed.lastOdoByPlate === "object"
+                  ? parsed.lastOdoByPlate
+                  : seed.lastOdoByPlate,
+              history: Array.isArray(parsed.history) ? parsed.history : [],
+              draft:
+                parsed.draft && typeof parsed.draft === "object"
+                  ? parsed.draft
+                  : cloneObj(samples[0].voucher),
+            };
+          } catch (_err) {
+            return {
+              tolerance: seed.tolerance,
+              usedCodes: seed.usedCodes,
+              lastOdoByPlate: seed.lastOdoByPlate,
+              history: seed.history,
+              draft: cloneObj(samples[0].voucher),
+            };
+          }
+        }
+
+        var state = loadState();
+
+        function saveState() {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          } catch (_err) {
+            // Ignore storage quota issues in restricted modes
+          }
+        }
+
+        // =========================================================================
+        // 3. DOM REFERENCES
+        // =========================================================================
+
+        var els = {
+          tabs: Array.prototype.slice.call(document.querySelectorAll(".nav-tab")),
+          views: {
+            check: document.getElementById("view-check"),
+            registry: document.getElementById("view-registry"),
+            backup: document.getElementById("view-backup"),
+          },
+          brandLink: document.getElementById("brandLink"),
+          newVoucherBtn: document.getElementById("newVoucherBtn"),
+          sampleButtons: document.getElementById("sampleButtons"),
+          registrySummaryMeta: document.getElementById("registrySummaryMeta"),
+          voucherCode: document.getElementById("voucherCode"),
+          voucherDate: document.getElementById("voucherDate"),
+          voucherPlate: document.getElementById("voucherPlate"),
+          voucherGarage: document.getElementById("voucherGarage"),
+          voucherDocType: document.getElementById("voucherDocType"),
+          voucherOdo: document.getElementById("voucherOdo"),
+          voucherTotalPaid: document.getElementById("voucherTotalPaid"),
+          quoteConfirmBox: document.getElementById("quoteConfirmBox"),
+          quoteConfirmed: document.getElementById("quoteConfirmed"),
+          hintCode: document.getElementById("hintCode"),
+          hintDate: document.getElementById("hintDate"),
+          hintPlate: document.getElementById("hintPlate"),
+          hintGarage: document.getElementById("hintGarage"),
+          hintDocType: document.getElementById("hintDocType"),
+          hintOdo: document.getElementById("hintOdo"),
+          hintTotalPaid: document.getElementById("hintTotalPaid"),
+          lineItemsBody: document.getElementById("lineItemsBody"),
+          addLineBtn: document.getElementById("addLineBtn"),
+          toleranceInput: document.getElementById("toleranceInput"),
+          sumLinesDisplay: document.getElementById("sumLinesDisplay"),
+          totalPaidDisplay: document.getElementById("totalPaidDisplay"),
+          diffDisplay: document.getElementById("diffDisplay"),
+          verdictBanner: document.getElementById("verdictBanner"),
+          verdictTitle: document.getElementById("verdictTitle"),
+          verdictScore: document.getElementById("verdictScore"),
+          verdictSubtitle: document.getElementById("verdictSubtitle"),
+          reasonsBox: document.getElementById("reasonsBox"),
+          reasonsHeading: document.getElementById("reasonsHeading"),
+          reasonList: document.getElementById("reasonList"),
+          copyResultBtn: document.getElementById("copyResultBtn"),
+          saveToLogBtn: document.getElementById("saveToLogBtn"),
+          copyPreview: document.getElementById("copyPreview"),
+          copyFeedback: document.getElementById("copyFeedback"),
+          checklistBody: document.getElementById("checklistBody"),
+          // Registry view
+          usedCodesCountMeta: document.getElementById("usedCodesCountMeta"),
+          addCodeForm: document.getElementById("addCodeForm"),
+          newUsedCode: document.getElementById("newUsedCode"),
+          searchCodeInput: document.getElementById("searchCodeInput"),
+          usedCodesBody: document.getElementById("usedCodesBody"),
+          odoCountMeta: document.getElementById("odoCountMeta"),
+          addOdoForm: document.getElementById("addOdoForm"),
+          newOdoPlate: document.getElementById("newOdoPlate"),
+          newOdoKm: document.getElementById("newOdoKm"),
+          odoTableBody: document.getElementById("odoTableBody"),
+          historyCountMeta: document.getElementById("historyCountMeta"),
+          historyContainer: document.getElementById("historyContainer"),
+          // Backup view
+          csvFileInput: document.getElementById("csvFileInput"),
+          exportCsvBtn: document.getElementById("exportCsvBtn"),
+          csvPasteArea: document.getElementById("csvPasteArea"),
+          importCsvPasteBtn: document.getElementById("importCsvPasteBtn"),
+          csvStatusNote: document.getElementById("csvStatusNote"),
+          exportJsonBtn: document.getElementById("exportJsonBtn"),
+          jsonFileInput: document.getElementById("jsonFileInput"),
+          resetSeedBtn: document.getElementById("resetSeedBtn"),
+          jsonStatusNote: document.getElementById("jsonStatusNote"),
+        };
+
+        var lastEvaluation = null;
+
+        // =========================================================================
+        // 4. RENDERING HELPERS
+        // =========================================================================
+
+        function switchView(viewName) {
+          for (var i = 0; i < els.tabs.length; i++) {
+            var tab = els.tabs[i];
+            var isSelected = tab.getAttribute("data-view") === viewName;
+            tab.setAttribute("aria-selected", isSelected ? "true" : "false");
+          }
+          Object.keys(els.views).forEach(function (key) {
+            els.views[key].hidden = key !== viewName;
+          });
+          if (viewName === "registry") {
+            renderRegistryTables();
+          }
+        }
+
+        function initSampleButtons() {
+          els.sampleButtons.textContent = "";
+          for (var i = 0; i < samples.length; i++) {
+            (function (sample) {
+              var btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "sample-btn";
+              btn.textContent = sample.label;
+              btn.setAttribute("data-sample-id", sample.id);
+              btn.setAttribute("aria-pressed", activeSampleId === sample.id ? "true" : "false");
+              btn.addEventListener("click", function () {
+                activeSampleId = sample.id;
+                state.draft = cloneObj(sample.voucher);
+                saveState();
+                syncFormFromDraft();
+                renderSampleButtons();
+                evaluateAndRender();
+                setCopyFeedback("");
+              });
+              els.sampleButtons.appendChild(btn);
+            })(samples[i]);
+          }
+        }
+
+        function renderSampleButtons() {
+          var btns = els.sampleButtons.querySelectorAll(".sample-btn");
+          if (btns.length === 0) {
+            initSampleButtons();
+            return;
+          }
+          for (var i = 0; i < btns.length; i++) {
+            var isAct = btns[i].getAttribute("data-sample-id") === activeSampleId;
+            btns[i].setAttribute("aria-pressed", isAct ? "true" : "false");
+          }
+        }
+
+        function syncFormFromDraft() {
+          var d = state.draft;
+          els.voucherCode.value = d.code || "";
+          els.voucherDate.value = d.date || "";
+          els.voucherPlate.value = d.plate || "";
+          els.voucherGarage.value = d.garage || "";
+          els.voucherDocType.value = d.docType || "Hoá đơn";
+          els.voucherOdo.value = d.odo || "";
+          els.voucherTotalPaid.value = d.totalPaid || "";
+          els.quoteConfirmed.checked = Boolean(d.quoteConfirmed);
+          els.toleranceInput.value = formatNumberVN(state.tolerance || 0);
+          renderLineItems();
+        }
+
+        function renderLineItems() {
+          var lines = state.draft.lines || [];
+          els.lineItemsBody.textContent = "";
+
+          for (var i = 0; i < lines.length; i++) {
+            (function (idx, row) {
+              var tr = document.createElement("tr");
+              tr.setAttribute("data-line-index", String(idx));
+
+              // Index cell
+              var tdIdx = document.createElement("td");
+              tdIdx.className = "idx-cell mono";
+              tdIdx.textContent = String(idx + 1);
+              tr.appendChild(tdIdx);
+
+              // Description cell
+              var tdDesc = document.createElement("td");
+              tdDesc.className = "desc-cell";
+              tdDesc.setAttribute("data-label", "Nội dung / Hạng mục");
+              var inpDesc = document.createElement("input");
+              inpDesc.type = "text";
+              inpDesc.className = "input";
+              inpDesc.placeholder = "VD: Thay lọc nhớt";
+              inpDesc.value = row.desc || "";
+              inpDesc.setAttribute("aria-label", "Nội dung dòng " + (idx + 1));
+              inpDesc.addEventListener("input", function () {
+                activeSampleId = "";
+                state.draft.lines[idx].desc = inpDesc.value;
+                saveState();
+                renderSampleButtons();
+                evaluateAndRender();
+              });
+              tdDesc.appendChild(inpDesc);
+              var noteDiv = document.createElement("div");
+              noteDiv.className = "line-row-note";
+              noteDiv.id = "line-note-" + idx;
+              tdDesc.appendChild(noteDiv);
+              tr.appendChild(tdDesc);
+
+              // Qty cell
+              var tdQty = document.createElement("td");
+              tdQty.className = "qty-cell";
+              tdQty.setAttribute("data-label", "Số lượng");
+              var inpQty = document.createElement("input");
+              inpQty.type = "text";
+              inpQty.inputMode = "decimal";
+              inpQty.className = "input mono text-right";
+              inpQty.placeholder = "1";
+              inpQty.value = row.qty || "";
+              inpQty.setAttribute("aria-label", "Số lượng dòng " + (idx + 1));
+              inpQty.addEventListener("input", function () {
+                activeSampleId = "";
+                state.draft.lines[idx].qty = inpQty.value;
+                saveState();
+                renderSampleButtons();
+                evaluateAndRender();
+              });
+              tdQty.appendChild(inpQty);
+              tr.appendChild(tdQty);
+
+              // Unit price cell
+              var tdPrice = document.createElement("td");
+              tdPrice.className = "price-cell";
+              tdPrice.setAttribute("data-label", "Đơn giá (đ)");
+              var inpPrice = document.createElement("input");
+              inpPrice.type = "text";
+              inpPrice.inputMode = "numeric";
+              inpPrice.className = "input mono text-right";
+              inpPrice.placeholder = "0";
+              inpPrice.value = row.unitPrice || "";
+              inpPrice.setAttribute("aria-label", "Đơn giá dòng " + (idx + 1));
+              inpPrice.addEventListener("input", function () {
+                activeSampleId = "";
+                state.draft.lines[idx].unitPrice = inpPrice.value;
+                saveState();
+                renderSampleButtons();
+                evaluateAndRender();
+              });
+              inpPrice.addEventListener("blur", function () {
+                var p = parseNumericInput(inpPrice.value, false);
+                if (p.valid && p.value >= 0) {
+                  inpPrice.value = formatNumberVN(p.value);
+                  state.draft.lines[idx].unitPrice = inpPrice.value;
+                  saveState();
+                }
+              });
+              tdPrice.appendChild(inpPrice);
+              tr.appendChild(tdPrice);
+
+              // Line total cell
+              var tdTotal = document.createElement("td");
+              tdTotal.className = "total-cell";
+              tdTotal.setAttribute("data-label", "Thành tiền trên phiếu (đ)");
+              var inpTotal = document.createElement("input");
+              inpTotal.type = "text";
+              inpTotal.inputMode = "numeric";
+              inpTotal.className = "input mono text-right";
+              inpTotal.placeholder = "0";
+              inpTotal.value = row.lineTotal || "";
+              inpTotal.setAttribute("aria-label", "Thành tiền dòng " + (idx + 1));
+              inpTotal.addEventListener("input", function () {
+                activeSampleId = "";
+                state.draft.lines[idx].lineTotal = inpTotal.value;
+                saveState();
+                renderSampleButtons();
+                evaluateAndRender();
+              });
+              inpTotal.addEventListener("blur", function () {
+                var p = parseNumericInput(inpTotal.value, false);
+                if (p.valid && p.value >= 0) {
+                  inpTotal.value = formatNumberVN(p.value);
+                  state.draft.lines[idx].lineTotal = inpTotal.value;
+                  saveState();
+                }
+              });
+              tdTotal.appendChild(inpTotal);
+              tr.appendChild(tdTotal);
+
+              // Action cell: auto-calc button (=) & delete button
+              var tdAct = document.createElement("td");
+              tdAct.className = "act-cell";
+
+              var calcBtn = document.createElement("button");
+              calcBtn.type = "button";
+              calcBtn.className = "line-calc-btn mono";
+              calcBtn.textContent = "=";
+              calcBtn.title = "Tính thành tiền = SL × đơn giá";
+              calcBtn.setAttribute("aria-label", "Tính thành tiền dòng " + (idx + 1));
+              calcBtn.addEventListener("click", function () {
+                var qP = parseNumericInput(state.draft.lines[idx].qty, true);
+                var uP = parseNumericInput(state.draft.lines[idx].unitPrice, false);
+                if (qP.valid && uP.valid) {
+                  var calc = Math.round(qP.value * uP.value);
+                  state.draft.lines[idx].lineTotal = formatNumberVN(calc);
+                  inpTotal.value = state.draft.lines[idx].lineTotal;
+                  activeSampleId = "";
+                  saveState();
+                  renderSampleButtons();
+                  evaluateAndRender();
+                }
+              });
+              tdAct.appendChild(calcBtn);
+
+              var delBtn = document.createElement("button");
+              delBtn.type = "button";
+              delBtn.className = "line-del-btn";
+              delBtn.textContent = "×";
+              delBtn.title = "Xoá dòng " + (idx + 1);
+              delBtn.setAttribute("aria-label", "Xoá dòng " + (idx + 1));
+              delBtn.addEventListener("click", function () {
+                state.draft.lines.splice(idx, 1);
+                activeSampleId = "";
+                saveState();
+                renderSampleButtons();
+                renderLineItems();
+                evaluateAndRender();
+              });
+              tdAct.appendChild(delBtn);
+
+              tr.appendChild(tdAct);
+              els.lineItemsBody.appendChild(tr);
+            })(i, lines[i]);
+          }
+        }
+
+        function setHint(hintEl, inputEl, text, status) {
+          hintEl.textContent = text || "";
+          hintEl.className =
+            "field-hint" + (status === "error" ? " is-error" : status === "ok" ? " is-ok" : "");
+          if (inputEl) {
+            if (status === "error") inputEl.classList.add("is-invalid");
+            else inputEl.classList.remove("is-invalid");
+          }
+        }
+
+        function evaluateAndRender() {
+          var res = validateVoucher(state.draft, {
+            today: new Date(),
+            tolerance: state.tolerance,
+            usedCodes: state.usedCodes,
+            lastOdoByPlate: state.lastOdoByPlate,
+          });
+          lastEvaluation = res;
+
+          // Update top metadata summary
+          var plateCount = Object.keys(state.lastOdoByPlate).length;
+          els.registrySummaryMeta.textContent =
+            state.usedCodes.length + " mã đã lưu · " + plateCount + " xe theo dõi ODO";
+
+          // Quote confirmation box visibility
+          els.quoteConfirmBox.hidden = state.draft.docType !== "Báo giá";
+
+          // Inline field hints
+          if (res.fieldErrors.code) {
+            setHint(els.hintCode, els.voucherCode, res.fieldErrors.code, "error");
+          } else {
+            setHint(els.hintCode, els.voucherCode, "Chưa trùng mã trong sổ", "ok");
+          }
+
+          if (res.fieldErrors.date) {
+            setHint(els.hintDate, els.voucherDate, res.fieldErrors.date, "error");
+          } else if (res.dateInfo.valid) {
+            setHint(els.hintDate, els.voucherDate, "Ngày hợp lệ: " + res.dateInfo.normalized, "ok");
+          } else {
+            setHint(els.hintDate, els.voucherDate, "", "");
+          }
+
+          if (res.fieldErrors.plate) {
+            setHint(els.hintPlate, els.voucherPlate, res.fieldErrors.plate, "error");
+          } else if (res.plateInfo.valid) {
+            setHint(els.hintPlate, els.voucherPlate, "Chuẩn hóa: " + res.plateInfo.normalized, "ok");
+          } else {
+            setHint(els.hintPlate, els.voucherPlate, "", "");
+          }
+
+          if (res.fieldErrors.garage) {
+            setHint(els.hintGarage, els.voucherGarage, res.fieldErrors.garage, "error");
+          } else {
+            setHint(els.hintGarage, els.voucherGarage, "", "");
+          }
+
+          if (res.fieldErrors.docType) {
+            setHint(els.hintDocType, els.voucherDocType, res.fieldErrors.docType, "error");
+          } else if (state.draft.docType === "Báo giá" && state.draft.quoteConfirmed) {
+            setHint(els.hintDocType, els.voucherDocType, "Đã xác nhận cho phép nhập", "ok");
+          } else {
+            setHint(els.hintDocType, els.voucherDocType, "", "");
+          }
+
+          if (res.fieldErrors.odo) {
+            setHint(els.hintOdo, els.voucherOdo, res.fieldErrors.odo, "error");
+          } else if (res.lastOdoRecord) {
+            setHint(
+              els.hintOdo,
+              els.voucherOdo,
+              "Lần gần nhất của xe: " + formatNumberVN(res.lastOdoRecord.km) + " km",
+              "ok"
+            );
+          } else {
+            setHint(els.hintOdo, els.voucherOdo, "Chưa có lịch sử ODO cho xe này", "");
+          }
+
+          if (res.fieldErrors.totalPaid) {
+            setHint(els.hintTotalPaid, els.voucherTotalPaid, res.fieldErrors.totalPaid, "error");
+          } else {
+            setHint(els.hintTotalPaid, els.voucherTotalPaid, "", "");
+          }
+
+          // Per-line error annotations
+          for (var i = 0; i < res.lineErrors.length; i++) {
+            var tr = els.lineItemsBody.querySelector('tr[data-line-index="' + i + '"]');
+            if (!tr) continue;
+            var le = res.lineErrors[i];
+            var inputs = tr.querySelectorAll("input");
+            if (inputs[0]) inputs[0].classList.toggle("is-invalid", le.desc);
+            if (inputs[1]) inputs[1].classList.toggle("is-invalid", le.qty);
+            if (inputs[2]) inputs[2].classList.toggle("is-invalid", le.unitPrice);
+            if (inputs[3]) inputs[3].classList.toggle("is-invalid", le.lineTotal);
+            var noteEl = document.getElementById("line-note-" + i);
+            if (noteEl) {
+              noteEl.textContent = le.message || "";
+              noteEl.className = "line-row-note" + (le.message ? " is-error" : "");
+            }
+          }
+
+          // Totals summary
+          els.sumLinesDisplay.textContent = formatVND(res.sumLines);
+          els.totalPaidDisplay.textContent = Number.isNaN(res.totalPaid)
+            ? "—"
+            : formatVND(res.totalPaid);
+
+          if (Number.isNaN(res.diffTotal)) {
+            els.diffDisplay.textContent = "—";
+            els.diffDisplay.className = "summary-val mono";
+          } else if (Math.abs(res.diffTotal) <= state.tolerance) {
+            els.diffDisplay.textContent =
+              res.diffTotal === 0
+                ? "0đ (Khớp)"
+                : (res.diffTotal > 0 ? "+" : "") + formatVND(res.diffTotal) + " (Trong ngưỡng)";
+            els.diffDisplay.className = "summary-val mono is-ok";
+          } else {
+            els.diffDisplay.textContent =
+              (res.diffTotal > 0 ? "+" : "") + formatVND(res.diffTotal);
+            els.diffDisplay.className = "summary-val mono is-error";
+          }
+
+          // Verdict banner
+          els.verdictBanner.className = "verdict-banner " + (res.passed ? "is-pass" : "is-fail");
+          els.verdictTitle.innerHTML = res.passed
+            ? '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8.5 12.5 2.5 2.5 4.8-5.2"/></svg><span>ĐẠT</span>'
+            : '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg><span>CHƯA ĐẠT</span>';
+          els.verdictScore.textContent = res.passedCount + "/" + res.totalChecks + " tiêu chí";
+          els.verdictSubtitle.textContent = res.passed
+            ? "Phiếu hợp lệ, đủ điều kiện ghi vào sổ theo dõi đội xe."
+            : "Phát hiện " + res.reasons.length + " lỗi cần sửa trước khi nhập sổ xe.";
+
+          // Mobile quick verdict bar
+          var mobileBar = document.getElementById("mobileVerdictBar");
+          var mobileLabel = document.getElementById("mobileVerdictLabel");
+          var mobileMeta = document.getElementById("mobileVerdictMeta");
+          if (mobileBar && mobileLabel && mobileMeta) {
+            mobileBar.className = "mobile-verdict-bar " + (res.passed ? "is-pass" : "is-fail");
+            mobileLabel.textContent = res.passed ? "ĐẠT" : "CHƯA ĐẠT";
+            mobileMeta.textContent = res.passed
+              ? "8/8 tiêu chí"
+              : res.reasons.length + " lỗi (" + res.passedCount + "/" + res.totalChecks + ")";
+          }
+
+          // Reasons box
+          if (res.passed) {
+            els.reasonsBox.hidden = true;
+          } else {
+            els.reasonsBox.hidden = false;
+            els.reasonsHeading.textContent = "Lý do chưa đạt (" + res.reasons.length + ")";
+            els.reasonList.textContent = "";
+            for (var r = 0; r < res.reasons.length; r++) {
+              var li = document.createElement("li");
+              li.className = "reason-item";
+              var txt = res.reasons[r];
+              if (txt.indexOf("TRÙNG MÃ") === 0) {
+                var strong = document.createElement("strong");
+                strong.textContent = "TRÙNG MÃ";
+                li.appendChild(strong);
+                li.appendChild(document.createTextNode(txt.slice("TRÙNG MÃ".length)));
+              } else {
+                li.textContent = txt;
+              }
+              els.reasonList.appendChild(li);
+            }
+          }
+
+          // Copy line preview & save button state
+          els.copyPreview.textContent = res.copyLine;
+          els.saveToLogBtn.disabled = !res.passed;
+          els.saveToLogBtn.title = res.passed
+            ? "Lưu mã phiếu và số km vào sổ cục bộ"
+            : "Chỉ ghi sổ khi phiếu ĐẠT tất cả tiêu chí";
+
+          // 8-point audit checklist
+          els.checklistBody.textContent = "";
+          for (var c = 0; c < res.checks.length; c++) {
+            var chk = res.checks[c];
+            var item = document.createElement("li");
+            item.className = "check-item";
+
+            var left = document.createElement("div");
+            var nameSpan = document.createElement("span");
+            nameSpan.className = "check-name";
+            nameSpan.textContent = chk.label;
+            var detSpan = document.createElement("span");
+            detSpan.className = "check-detail";
+            detSpan.textContent = chk.detail;
+            left.appendChild(nameSpan);
+            left.appendChild(detSpan);
+
+            var right = document.createElement("span");
+            right.className = "check-state " + (chk.ok ? "is-pass" : "is-fail");
+            right.textContent = chk.ok ? "ĐẠT" : "LỖI";
+
+            item.appendChild(left);
+            item.appendChild(right);
+            els.checklistBody.appendChild(item);
+          }
+        }
+
+        function setCopyFeedback(msg) {
+          els.copyFeedback.textContent = msg || "";
+        }
+
+        function copyTextToClipboard(text) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            return navigator.clipboard.writeText(text).catch(function () {
+              return fallbackCopy(text);
+            });
+          }
+          return Promise.resolve(fallbackCopy(text));
+        }
+
+        function fallbackCopy(text) {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand("copy");
+          } catch (_e) {
+            // ignore
+          }
+          document.body.removeChild(ta);
+        }
+
+        // =========================================================================
+        // 5. REGISTRY & HISTORY RENDERING
+        // =========================================================================
+
+        function renderRegistryTables() {
+          // Used codes table
+          var q = String(els.searchCodeInput.value || "").trim().toLowerCase();
+          var filtered = state.usedCodes.filter(function (entry) {
+            if (!q) return true;
+            return (
+              String(entry.code || "").toLowerCase().indexOf(q) !== -1 ||
+              String(entry.plate || "").toLowerCase().indexOf(q) !== -1 ||
+              String(entry.date || "").toLowerCase().indexOf(q) !== -1
+            );
+          });
+
+          els.usedCodesCountMeta.textContent = state.usedCodes.length + " mã đang theo dõi";
+          els.usedCodesBody.textContent = "";
+
+          if (filtered.length === 0) {
+            var emptyTr = document.createElement("tr");
+            var emptyTd = document.createElement("td");
+            emptyTd.colSpan = 5;
+            emptyTd.style.textAlign = "center";
+            emptyTd.style.color = "var(--ink-muted)";
+            emptyTd.style.padding = "20px";
+            emptyTd.textContent = q
+              ? "Không tìm thấy mã phù hợp với \"" + q + "\"."
+              : "Chưa có mã phiếu nào trong sổ.";
+            emptyTr.appendChild(emptyTd);
+            els.usedCodesBody.appendChild(emptyTr);
+          } else {
+            for (var i = 0; i < filtered.length; i++) {
+              (function (entry) {
+                var tr = document.createElement("tr");
+                var tdCode = document.createElement("td");
+                tdCode.className = "mono";
+                tdCode.style.fontWeight = "700";
+                tdCode.textContent = entry.code;
+
+                var tdDate = document.createElement("td");
+                tdDate.className = "mono";
+                tdDate.textContent = entry.date || "—";
+
+                var tdPlate = document.createElement("td");
+                tdPlate.className = "mono";
+                tdPlate.textContent = entry.plate || "—";
+
+                var tdTotal = document.createElement("td");
+                tdTotal.className = "num-col mono";
+                tdTotal.textContent = entry.total ? formatVND(entry.total) : "—";
+
+                var tdDel = document.createElement("td");
+                tdDel.className = "num-col";
+                var delBtn = document.createElement("button");
+                delBtn.type = "button";
+                delBtn.className = "btn btn-danger-ghost btn-sm";
+                delBtn.textContent = "Xoá";
+                delBtn.setAttribute("aria-label", "Xoá mã phiếu " + entry.code);
+                delBtn.addEventListener("click", function () {
+                  var keyToDel = normalizeCodeKey(entry.code);
+                  state.usedCodes = state.usedCodes.filter(function (c) {
+                    return normalizeCodeKey(c.code) !== keyToDel;
+                  });
+                  saveState();
+                  renderRegistryTables();
+                  evaluateAndRender();
+                });
+                tdDel.appendChild(delBtn);
+
+                tr.appendChild(tdCode);
+                tr.appendChild(tdDate);
+                tr.appendChild(tdPlate);
+                tr.appendChild(tdTotal);
+                tr.appendChild(tdDel);
+                els.usedCodesBody.appendChild(tr);
+              })(filtered[i]);
+            }
+          }
+
+          // Odometer table
+          var plateKeys = Object.keys(state.lastOdoByPlate).sort();
+          els.odoCountMeta.textContent = plateKeys.length + " biển số xe";
+          els.odoTableBody.textContent = "";
+
+          if (plateKeys.length === 0) {
+            var oTr = document.createElement("tr");
+            var oTd = document.createElement("td");
+            oTd.colSpan = 4;
+            oTd.style.textAlign = "center";
+            oTd.style.color = "var(--ink-muted)";
+            oTd.style.padding = "20px";
+            oTd.textContent = "Chưa có dữ liệu số km của xe nào.";
+            oTr.appendChild(oTd);
+            els.odoTableBody.appendChild(oTr);
+          } else {
+            for (var p = 0; p < plateKeys.length; p++) {
+              (function (pKey) {
+                var rec = state.lastOdoByPlate[pKey];
+                var tr = document.createElement("tr");
+
+                var tdPlate = document.createElement("td");
+                tdPlate.className = "mono";
+                tdPlate.style.fontWeight = "700";
+                tdPlate.textContent = rec.plateDisplay || pKey;
+
+                var tdKm = document.createElement("td");
+                tdKm.className = "num-col mono";
+                tdKm.textContent = formatNumberVN(rec.km) + " km";
+
+                var tdMeta = document.createElement("td");
+                tdMeta.className = "mono";
+                tdMeta.style.color = "var(--ink-muted)";
+                tdMeta.textContent =
+                  (rec.date || "Thủ công") + (rec.code ? " · " + rec.code : "");
+
+                var tdDel = document.createElement("td");
+                tdDel.className = "num-col";
+                var delBtn = document.createElement("button");
+                delBtn.type = "button";
+                delBtn.className = "btn btn-danger-ghost btn-sm";
+                delBtn.textContent = "Xoá";
+                delBtn.setAttribute("aria-label", "Xoá ODO xe " + (rec.plateDisplay || pKey));
+                delBtn.addEventListener("click", function () {
+                  delete state.lastOdoByPlate[pKey];
+                  saveState();
+                  renderRegistryTables();
+                  evaluateAndRender();
+                });
+                tdDel.appendChild(delBtn);
+
+                tr.appendChild(tdPlate);
+                tr.appendChild(tdKm);
+                tr.appendChild(tdMeta);
+                tr.appendChild(tdDel);
+                els.odoTableBody.appendChild(tr);
+              })(plateKeys[p]);
+            }
+          }
+
+          // History table
+          els.historyCountMeta.textContent = state.history.length + " phiếu đã ghi";
+          els.historyContainer.textContent = "";
+          if (state.history.length === 0) {
+            var empty = document.createElement("div");
+            empty.className = "empty-state";
+            empty.textContent =
+              "Chưa có phiếu nào được ghi vào sổ từ bàn kiểm này. Khi phiếu ĐẠT, nhấn \"Ghi vào sổ xe\" để lưu lại.";
+            els.historyContainer.appendChild(empty);
+          } else {
+            var wrap = document.createElement("div");
+            wrap.className = "data-table-wrap";
+            var table = document.createElement("table");
+            table.className = "data-table";
+            table.innerHTML =
+              "<thead><tr><th>Mã phiếu</th><th>Ngày</th><th>Biển số</th><th>Garage</th><th>Loại</th><th class='num-col'>Km</th><th class='num-col'>Tổng tiền</th></tr></thead>";
+            var tb = document.createElement("tbody");
+            for (var h = 0; h < state.history.length; h++) {
+              var item = state.history[h];
+              var htr = document.createElement("tr");
+              var cols = [
+                { txt: item.code, cls: "mono" },
+                { txt: item.date, cls: "mono" },
+                { txt: item.plate, cls: "mono" },
+                { txt: item.garage, cls: "" },
+                { txt: item.docType, cls: "" },
+                { txt: formatNumberVN(item.odo) + " km", cls: "num-col mono" },
+                { txt: formatVND(item.totalPaid), cls: "num-col mono" },
+              ];
+              for (var k = 0; k < cols.length; k++) {
+                var td = document.createElement("td");
+                if (cols[k].cls) td.className = cols[k].cls;
+                td.textContent = cols[k].txt;
+                htr.appendChild(td);
+              }
+              tb.appendChild(htr);
+            }
+            table.appendChild(tb);
+            wrap.appendChild(table);
+            els.historyContainer.appendChild(wrap);
+          }
+        }
+
+        // =========================================================================
+        // 6. EVENT WIRING
+        // =========================================================================
+
+        els.brandLink.addEventListener("click", function (e) {
+          e.preventDefault();
+          switchView("check");
+        });
+
+        for (var t = 0; t < els.tabs.length; t++) {
+          (function (tab) {
+            tab.addEventListener("click", function () {
+              switchView(tab.getAttribute("data-view"));
+            });
+          })(els.tabs[t]);
+        }
+
+        els.newVoucherBtn.addEventListener("click", function () {
+          activeSampleId = "";
+          state.draft = createEmptyVoucher();
+          saveState();
+          switchView("check");
+          syncFormFromDraft();
+          renderSampleButtons();
+          evaluateAndRender();
+          setCopyFeedback("");
+          els.voucherCode.focus();
+        });
+
+        function bindDraftInput(el, field, formatAsIntOnBlur) {
+          el.addEventListener("input", function () {
+            activeSampleId = "";
+            state.draft[field] = el.value;
+            saveState();
+            renderSampleButtons();
+            evaluateAndRender();
+          });
+          if (formatAsIntOnBlur) {
+            el.addEventListener("blur", function () {
+              var p = parseNumericInput(el.value, false);
+              if (p.valid && p.value >= 0) {
+                el.value = formatNumberVN(p.value);
+                state.draft[field] = el.value;
+                saveState();
+              }
+            });
+          }
+        }
+
+        bindDraftInput(els.voucherCode, "code", false);
+        bindDraftInput(els.voucherDate, "date", false);
+        bindDraftInput(els.voucherGarage, "garage", false);
+        bindDraftInput(els.voucherOdo, "odo", true);
+        bindDraftInput(els.voucherTotalPaid, "totalPaid", true);
+
+        els.voucherPlate.addEventListener("input", function () {
+          activeSampleId = "";
+          state.draft.plate = els.voucherPlate.value;
+          saveState();
+          renderSampleButtons();
+          evaluateAndRender();
+        });
+        els.voucherPlate.addEventListener("blur", function () {
+          var pInfo = normalizePlateVN(els.voucherPlate.value);
+          if (pInfo.valid) {
+            els.voucherPlate.value = pInfo.normalized;
+            state.draft.plate = pInfo.normalized;
+            saveState();
+            evaluateAndRender();
+          }
+        });
+
+        els.voucherDocType.addEventListener("change", function () {
+          activeSampleId = "";
+          state.draft.docType = els.voucherDocType.value;
+          if (state.draft.docType !== "Báo giá") {
+            state.draft.quoteConfirmed = false;
+            els.quoteConfirmed.checked = false;
+          }
+          saveState();
+          renderSampleButtons();
+          evaluateAndRender();
+        });
+
+        els.quoteConfirmed.addEventListener("change", function () {
+          state.draft.quoteConfirmed = els.quoteConfirmed.checked;
+          saveState();
+          evaluateAndRender();
+        });
+
+        els.addLineBtn.addEventListener("click", function () {
+          activeSampleId = "";
+          state.draft.lines.push({ desc: "", qty: "1", unitPrice: "", lineTotal: "" });
+          saveState();
+          renderSampleButtons();
+          renderLineItems();
+          evaluateAndRender();
+        });
+
+        els.toleranceInput.addEventListener("input", function () {
+          var parsed = parseNumericInput(els.toleranceInput.value, false);
+          state.tolerance = parsed.valid && parsed.value >= 0 ? parsed.value : 0;
+          saveState();
+          evaluateAndRender();
+        });
+        els.toleranceInput.addEventListener("blur", function () {
+          els.toleranceInput.value = formatNumberVN(state.tolerance || 0);
+        });
+
+        els.copyResultBtn.addEventListener("click", function () {
+          if (!lastEvaluation) return;
+          copyTextToClipboard(lastEvaluation.copyLine).then(function () {
+            setCopyFeedback("Đã chép dòng kiểm phiếu vào bộ nhớ tạm.");
+          });
+        });
+
+        els.saveToLogBtn.addEventListener("click", function () {
+          if (!lastEvaluation || !lastEvaluation.passed) return;
+          var d = state.draft;
+          var codeTrim = String(d.code || "").trim();
+          var dateNorm = lastEvaluation.dateInfo.normalized;
+          var plateNorm = lastEvaluation.plateInfo.normalized;
+          var plateKey = lastEvaluation.plateInfo.key;
+          var odoVal = parseNumericInput(d.odo, false).value;
+          var totalVal = lastEvaluation.totalPaid;
+
+          state.usedCodes.unshift({
+            code: codeTrim,
+            date: dateNorm,
+            plate: plateNorm,
+            total: totalVal,
+          });
+
+          state.lastOdoByPlate[plateKey] = {
+            plateDisplay: plateNorm,
+            km: odoVal,
+            date: dateNorm,
+            code: codeTrim,
+          };
+
+          state.history.unshift({
+            code: codeTrim,
+            date: dateNorm,
+            plate: plateNorm,
+            garage: String(d.garage || "").trim(),
+            docType: d.docType === "Báo giá" ? "Báo giá (đã xác nhận)" : d.docType,
+            odo: odoVal,
+            totalPaid: totalVal,
+            copyLine: lastEvaluation.copyLine,
+          });
+
+          saveState();
+          evaluateAndRender();
+          setCopyFeedback("Đã ghi phiếu " + codeTrim + " vào sổ mã & cập nhật ODO xe " + plateNorm + ".");
+        });
+
+        // Registry forms
+        els.addCodeForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var rawCode = String(els.newUsedCode.value || "").trim();
+          if (!rawCode) return;
+          var key = normalizeCodeKey(rawCode);
+          var exists = state.usedCodes.some(function (c) {
+            return normalizeCodeKey(c.code) === key;
+          });
+          if (!exists) {
+            state.usedCodes.unshift({
+              code: rawCode,
+              date: formatDateVN(new Date()),
+              plate: "",
+              total: 0,
+            });
+            saveState();
+          }
+          els.newUsedCode.value = "";
+          renderRegistryTables();
+          evaluateAndRender();
+        });
+
+        els.searchCodeInput.addEventListener("input", function () {
+          renderRegistryTables();
+        });
+
+        els.addOdoForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var pInfo = normalizePlateVN(els.newOdoPlate.value);
+          var kmP = parseNumericInput(els.newOdoKm.value, false);
+          if (!pInfo.valid || !kmP.valid || kmP.value < 0) {
+            els.newOdoPlate.classList.toggle("is-invalid", !pInfo.valid);
+            els.newOdoKm.classList.toggle("is-invalid", !kmP.valid || kmP.value < 0);
+            return;
+          }
+          els.newOdoPlate.classList.remove("is-invalid");
+          els.newOdoKm.classList.remove("is-invalid");
+          state.lastOdoByPlate[pInfo.key] = {
+            plateDisplay: pInfo.normalized,
+            km: kmP.value,
+            date: formatDateVN(new Date()),
+            code: "",
+          };
+          els.newOdoPlate.value = "";
+          els.newOdoKm.value = "";
+          saveState();
+          renderRegistryTables();
+          evaluateAndRender();
+        });
+
+        // CSV & JSON import/export
+        function applyImportedCSV(text) {
+          var parsed = parseUsedCodesCSV(text);
+          if (parsed.codes.length === 0) {
+            els.csvStatusNote.textContent = "Không đọc được mã phiếu nào từ dữ liệu CSV.";
+            els.csvStatusNote.className = "status-note is-error";
+            return;
+          }
+          var existing = {};
+          for (var i = 0; i < state.usedCodes.length; i++) {
+            existing[normalizeCodeKey(state.usedCodes[i].code)] = true;
+          }
+          var addedCodes = 0;
+          for (var j = 0; j < parsed.codes.length; j++) {
+            var item = parsed.codes[j];
+            var k = normalizeCodeKey(item.code);
+            if (!existing[k]) {
+              state.usedCodes.unshift(item);
+              existing[k] = true;
+              addedCodes++;
+            }
+          }
+          var updatedOdos = 0;
+          for (var m = 0; m < parsed.odos.length; m++) {
+            var o = parsed.odos[m];
+            var prev = state.lastOdoByPlate[o.key];
+            if (!prev || o.km >= Number(prev.km)) {
+              state.lastOdoByPlate[o.key] = {
+                plateDisplay: o.plateDisplay,
+                km: o.km,
+                date: o.date,
+                code: o.code,
+              };
+              updatedOdos++;
+            }
+          }
+          saveState();
+          renderRegistryTables();
+          evaluateAndRender();
+          els.csvStatusNote.textContent =
+            "Đã nhập thêm " +
+            addedCodes +
+            " mã mới" +
+            (updatedOdos > 0 ? " và cập nhật ODO cho " + updatedOdos + " xe." : ".");
+          els.csvStatusNote.className = "status-note is-ok";
+        }
+
+        els.importCsvPasteBtn.addEventListener("click", function () {
+          applyImportedCSV(els.csvPasteArea.value);
+        });
+
+        els.csvFileInput.addEventListener("change", function () {
+          var file = els.csvFileInput.files && els.csvFileInput.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            applyImportedCSV(String(reader.result || ""));
+            els.csvFileInput.value = "";
+          };
+          reader.readAsText(file, "UTF-8");
+        });
+
+        function triggerDownload(filename, content, mimeType) {
+          var blob = new Blob([content], { type: mimeType });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () {
+            URL.revokeObjectURL(url);
+          }, 1000);
+        }
+
+        function escapeCSV(val) {
+          var s = String(val === null || val === undefined ? "" : val);
+          if (s.indexOf(",") !== -1 || s.indexOf('"') !== -1 || s.indexOf("\n") !== -1) {
+            return '"' + s.replace(/"/g, '""') + '"';
+          }
+          return s;
+        }
+
+        els.exportCsvBtn.addEventListener("click", function () {
+          var rows = [["ma_phieu", "ngay", "bien_so", "km_gan_nhat", "tong_tien"].join(",")];
+          for (var i = 0; i < state.usedCodes.length; i++) {
+            var item = state.usedCodes[i];
+            var pInfo = item.plate ? normalizePlateVN(item.plate) : { valid: false };
+            var odoRec = pInfo.valid ? state.lastOdoByPlate[pInfo.key] : null;
+            rows.push(
+              [
+                escapeCSV(item.code),
+                escapeCSV(item.date || ""),
+                escapeCSV(item.plate || ""),
+                escapeCSV(odoRec ? odoRec.km : ""),
+                escapeCSV(item.total || ""),
+              ].join(",")
+            );
+          }
+          triggerDownload(
+            "so-ma-phieu-xe.csv",
+            "\uFEFF" + rows.join("\n"),
+            "text/csv;charset=utf-8;"
+          );
+          els.csvStatusNote.textContent = "Đã xuất tệp so-ma-phieu-xe.csv.";
+          els.csvStatusNote.className = "status-note is-ok";
+        });
+
+        els.exportJsonBtn.addEventListener("click", function () {
+          var payload = {
+            exportedAt: new Date().toISOString(),
+            tolerance: state.tolerance,
+            usedCodes: state.usedCodes,
+            lastOdoByPlate: state.lastOdoByPlate,
+            history: state.history,
+          };
+          triggerDownload(
+            "ban-kiem-phieu-so-xe.json",
+            JSON.stringify(payload, null, 2),
+            "application/json;charset=utf-8;"
+          );
+          els.jsonStatusNote.textContent = "Đã xuất bản sao lưu JSON.";
+          els.jsonStatusNote.className = "status-note is-ok";
+        });
+
+        els.jsonFileInput.addEventListener("change", function () {
+          var file = els.jsonFileInput.files && els.jsonFileInput.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            try {
+              var parsed = JSON.parse(String(reader.result || ""));
+              if (!parsed || typeof parsed !== "object") {
+                throw new Error("Cấu trúc JSON không hợp lệ");
+              }
+              if (Array.isArray(parsed.usedCodes)) state.usedCodes = parsed.usedCodes;
+              if (parsed.lastOdoByPlate && typeof parsed.lastOdoByPlate === "object") {
+                state.lastOdoByPlate = parsed.lastOdoByPlate;
+              }
+              if (typeof parsed.tolerance === "number" && parsed.tolerance >= 0) {
+                state.tolerance = parsed.tolerance;
+              }
+              if (Array.isArray(parsed.history)) state.history = parsed.history;
+              saveState();
+              syncFormFromDraft();
+              renderRegistryTables();
+              evaluateAndRender();
+              els.jsonStatusNote.textContent =
+                "Đã khôi phục dữ liệu JSON (" + state.usedCodes.length + " mã phiếu).";
+              els.jsonStatusNote.className = "status-note is-ok";
+            } catch (_err) {
+              els.jsonStatusNote.textContent = "Tệp JSON không đúng định dạng.";
+              els.jsonStatusNote.className = "status-note is-error";
+            }
+            els.jsonFileInput.value = "";
+          };
+          reader.readAsText(file, "UTF-8");
+        });
+
+        els.resetSeedBtn.addEventListener("click", function () {
+          var seed = createSeedData(new Date());
+          state.tolerance = seed.tolerance;
+          state.usedCodes = seed.usedCodes;
+          state.lastOdoByPlate = seed.lastOdoByPlate;
+          state.history = seed.history;
+          state.draft = cloneObj(samples[0].voucher);
+          activeSampleId = samples[0].id;
+          saveState();
+          syncFormFromDraft();
+          renderSampleButtons();
+          renderRegistryTables();
+          evaluateAndRender();
+          els.jsonStatusNote.textContent = "Đã khôi phục dữ liệu mẫu mặc định (bao gồm mã 000032).";
+          els.jsonStatusNote.className = "status-note is-ok";
+        });
+
+        var jumpVerdictBtn = document.getElementById("jumpVerdictBtn");
+        if (jumpVerdictBtn) {
+          jumpVerdictBtn.addEventListener("click", function () {
+            if (els.verdictBanner && els.verdictBanner.scrollIntoView) {
+              els.verdictBanner.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          });
+        }
+
+        // =========================================================================
+        // 7. INITIALIZE
+        // =========================================================================
+
+        renderSampleButtons();
+        syncFormFromDraft();
+        evaluateAndRender();
+      })();
+    </script>
+  </body>
+</html>
